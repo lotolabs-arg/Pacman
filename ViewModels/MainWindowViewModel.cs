@@ -4,5 +4,6 @@ namespace Pacman.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject
 {
-    public string Greeting { get; } = "Welcome to Avalonia!";
+    public GameViewModel GameViewModel { get; } = new GameViewModel();
+    
 }
