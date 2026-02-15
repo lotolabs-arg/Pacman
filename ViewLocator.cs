@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Pacman.ViewModels;
 
 namespace Pacman;
@@ -32,6 +33,6 @@ public class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return false;
+        return data is ObservableObject;
     }
 }

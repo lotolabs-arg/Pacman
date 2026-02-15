@@ -1,0 +1,28 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.GameView"
+             x:DataType="vm:GameViewModel">
+    
+    <ItemsControl ItemsSource="{Binding BoardItems}" 
+                  Width="448" 
+                  Height="496">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <Canvas Background="Black" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:GridItemViewModel">
+                <Rectangle Width="{Binding Width}" 
+                           Height="{Binding Height}"
+                           Fill="{Binding FillColor}">
+                    <Rectangle.RenderTransform>
+                        <TranslateTransform X="{Binding X}" Y="{Binding Y}" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>
