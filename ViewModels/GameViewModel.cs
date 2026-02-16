@@ -9,7 +9,9 @@ using Pacman.Models.Board.Cells.Food;
 namespace Pacman.ViewModels;
 
 /// <summary>
-/// Manages the game board state and prepares the visual data collection for the UI.
+/// Manages the game board state and prepares visual data for rendering.
+/// Parses the game map layout and creates observable GridItemViewModel objects
+/// that represent each cell on the board.
 /// </summary>
 public partial class GameViewModel : ObservableObject
 {
@@ -18,12 +20,21 @@ public partial class GameViewModel : ObservableObject
 
     private const int TileSize = 16;
 
+    /// <summary>
+    /// Initializes the GameViewModel and sets up the game board.
+    /// </summary>
     public GameViewModel()
     {
         BoardItems = new ObservableCollection<GridItemViewModel>();
         InitializeBoard();
     }
 
+    /// <summary>
+    /// Parses the game map layout using BoardFactory and populates BoardItems.
+    /// Each cell type (Wall, Pellet, Empty, etc.) is converted to a GridItemViewModel
+    /// with appropriate color and positioning.
+    /// Private because it's only called during initialization.
+    /// </summary>
     private void InitializeBoard()
     {
         Cell[,] board = BoardFactory.CreateBoard(GameMap.Layout);
@@ -50,6 +61,13 @@ public partial class GameViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Determines the visual color for each cell type.
+    /// Used to render the static board layout.
+    /// Private because it's only called from InitializeBoard.
+    /// </summary>
+    /// <param name="cell">The cell model to get the color for.</param>
+    /// <returns>An IBrush color matching the cell type.</returns>
     private IBrush GetColorForCell(Cell cell)
     {
         return cell switch

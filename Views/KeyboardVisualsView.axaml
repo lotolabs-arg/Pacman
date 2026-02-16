@@ -1,0 +1,65 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.KeyboardVisualsView"
+             x:DataType="vm:MainWindowViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#FFFF00" />
+            <Setter Property="BorderBrush" Value="#FFFF00" />
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Width" Value="50" />
+            <Setter Property="Height" Value="40" />
+        </Style>
+
+        <Style Selector="Button.KeyPressed">
+            <Setter Property="Background" Value="#FFFF00" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <!-- W -->
+        <Button Content="W" FontSize="20" FontWeight="Black" Classes.KeyPressed="{Binding IsWPressed}" />
+
+        <!-- A -->
+        <Button Content="A" FontSize="20" FontWeight="Black" Classes.KeyPressed="{Binding IsAPressed}" />
+
+        <!-- S -->
+        <Button Content="S" FontSize="20" FontWeight="Black" Classes.KeyPressed="{Binding IsSPressed}" />
+
+        <!-- D -->
+        <Button Content="D" FontSize="20" FontWeight="Black" Classes.KeyPressed="{Binding IsDPressed}" />
+
+        <!-- ↑ -->
+        <Button Content="↑" FontSize="20" FontWeight="ExtraBlack" Classes.KeyPressed="{Binding IsUpPressed}" />
+
+        <!-- ↓ -->
+        <Button Content="↓" FontSize="20" FontWeight="ExtraBlack" Classes.KeyPressed="{Binding IsDownPressed}" />
+
+        <!-- ← -->
+        <Button Content="←" FontSize="20" FontWeight="ExtraBlack" Classes.KeyPressed="{Binding IsLeftPressed}" />
+
+        <!-- → -->
+        <Button Content="→" FontSize="20" FontWeight="ExtraBlack" Classes.KeyPressed="{Binding IsRightPressed}" />
+
+        <!-- SPACE -->
+        <Button Content="SPACE" Width="80" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsSpacePressed}" />
+
+        <!-- ENTER -->
+        <Button Content="ENTER" Width="80" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsEnterPressed}" />
+
+        <!-- ESC -->
+        <Button Content="ESC" Width="70" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsEscPressed}" />
+    </StackPanel>
+</UserControl>

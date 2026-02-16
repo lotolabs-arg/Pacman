@@ -1,0 +1,83 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Pacman.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="426" d:DesignHeight="240"
+             x:Class="Pacman.Views.MenuView"
+             x:DataType="vm:MenuViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Background" Value="Black" />
+            <Setter Property="Foreground" Value="#FFFF00" />
+            <Setter Property="BorderBrush" Value="#FFFF00" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        </Style>
+
+        <!-- Default hover state (no effect because IsHitTestVisible=False) -->
+        <Style
+            Selector="Button:not(.ManualControl):pointerover /template/ ContentPresenter, 
+                       Button:not(.ManualControl).Selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#FFFF00" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+
+        <!-- Manual control for START button (keyboard-only) -->
+        <Style
+            Selector="Button.ManualControl:pointerover /template/ ContentPresenter,
+                       Button.ManualControl.Selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Black" />
+            <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+            <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+
+    <Grid Background="Black">
+        <Image Source="/Assets/background.jpg"
+               Stretch="UniformToFill"
+               VerticalAlignment="Bottom"
+               Opacity="0.3" />
+
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="15"
+                    Margin="0,-5,0,0">
+
+            <TextBlock Text="PACMAN"
+                       FontFamily="Courier New"
+                       FontSize="30"
+                       FontWeight="Black"
+                       Foreground="#FFFF00"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,20">
+                <TextBlock.Effect>
+                    <DropShadowEffect Color="Red" BlurRadius="0" OffsetX="2" OffsetY="2" />
+                </TextBlock.Effect>
+            </TextBlock>
+
+            <Button x:Name="StartBtn"
+                    Classes="ManualControl"
+                    Content="{Binding StartButtonText}"
+                    Command="{Binding StartGameCommand}"
+                    Width="180" />
+
+            <Button x:Name="SettingsBtn"
+                    Content="SETTINGS"
+                    Width="180" />
+
+            <Button x:Name="ExitBtn"
+                    Content="EXIT GAME"
+                    Command="{Binding ExitGameCommand}"
+                    Width="180" />
+        </StackPanel>
+    </Grid>
+</UserControl>
