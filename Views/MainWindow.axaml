@@ -4,15 +4,57 @@
         xmlns:views="using:Pacman.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
         x:Class="Pacman.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/pacman.ico"
         Title="Pacman"
-        Background="Black">
+        SystemDecorations="None"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Width="1280" Height="720"
+        RenderOptions.TextRenderingMode="Alias"
+        RenderOptions.EdgeMode="Aliased">
 
-    <views:GameView DataContext="{Binding GameViewModel}" 
-                    HorizontalAlignment="Center" 
-                    VerticalAlignment="Center"/>
+        <Window.Styles>
+        <Style Selector="Border.DragHandle">
+            <Setter Property="Background" Value="#99000000" />
+            <Setter Property="BorderBrush" Value="#FFFF00" />
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+    </Window.Styles>
 
+    <Grid>
+        <Viewbox Stretch="Uniform">
+            <ContentControl Width="426" Height="240"
+                            RenderOptions.BitmapInterpolationMode="None"
+                            Content="{Binding CurrentViewModel}">
+            </ContentControl>
+        </Viewbox>
+
+        <!-- Keyboard Input Visualizer -->
+        <StackPanel HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Margin="20"
+                    Orientation="Horizontal">
+            <views:KeyboardVisualsView DataContext="{Binding .}" />
+        </StackPanel>
+
+        <!-- Window Drag Handle -->
+        <Border Classes="DragHandle"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="20"
+                PointerPressed="OnMoveWindowPointerPressed">
+
+            <TextBlock Text="✥"
+                       Foreground="#FFFF00"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+        </Border>
+    </Grid>
 </Window>
