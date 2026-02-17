@@ -6,23 +6,29 @@
     
     <ItemsControl ItemsSource="{Binding BoardItems}" 
                   Width="448" 
-                  Height="496">
+                  Height="520">
+        
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
                 <Canvas Background="Black" />
             </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         
+        <ItemsControl.Styles>
+            <Style Selector="ContentPresenter" x:DataType="vm:GridItemViewModel">
+                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+            </Style>
+        </ItemsControl.Styles>
+        
         <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:GridItemViewModel">
                 <Rectangle Width="{Binding Width}" 
                            Height="{Binding Height}"
                            Fill="{Binding FillColor}">
-                    <Rectangle.RenderTransform>
-                        <TranslateTransform X="{Binding X}" Y="{Binding Y}" />
-                    </Rectangle.RenderTransform>
                 </Rectangle>
             </DataTemplate>
         </ItemsControl.ItemTemplate>
+        
     </ItemsControl>
 </UserControl>
