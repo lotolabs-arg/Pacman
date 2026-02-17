@@ -51,6 +51,10 @@
                     VerticalAlignment="Center"
                     Spacing="15"
                     Margin="0,-5,0,0">
+            
+            <StackPanel.RenderTransform>
+                <ScaleTransform ScaleX="2" ScaleY="2" />
+            </StackPanel.RenderTransform>
 
             <TextBlock Text="PACMAN"
                        FontFamily="Courier New"

@@ -1,4 +1,5 @@
 ﻿using Pacman.Models.Board.Cells;
+using Pacman.Models.Board.Cells.Entities;
 using Pacman.Models.Board.Cells.Food;
 
 namespace Pacman.Factories;
@@ -32,6 +33,7 @@ public static class BoardFactory
                     '.' => new Pellet(x, y),
                     'O' => new SuperPellet(x, y),
                     '-' => new GhostGate(x, y),
+                    'P' => new Player(x, y),
                     ' ' => new Empty(x, y),
                     _ => new Empty(x, y)
                 };

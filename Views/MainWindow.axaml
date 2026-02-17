@@ -28,8 +28,7 @@
 
     <Grid>
         <Viewbox Stretch="Uniform">
-            <ContentControl Width="426" Height="240"
-                            RenderOptions.BitmapInterpolationMode="None"
+            <ContentControl RenderOptions.BitmapInterpolationMode="None"
                             Content="{Binding CurrentViewModel}">
             </ContentControl>
         </Viewbox>
