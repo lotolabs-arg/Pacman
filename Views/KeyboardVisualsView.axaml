@@ -5,7 +5,9 @@
              x:DataType="vm:MainWindowViewModel">
 
     <UserControl.Styles>
+
         <Style Selector="Button">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="#FFFF00" />
@@ -54,10 +56,12 @@
         <Button Content="→" FontSize="20" FontWeight="ExtraBlack" Classes.KeyPressed="{Binding IsRightPressed}" />
 
         <!-- SPACE -->
-        <Button Content="SPACE" Width="80" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsSpacePressed}" />
+        <Button Content="SPACE" Width="80" FontWeight="Black" Padding="12,0"
+                Classes.KeyPressed="{Binding IsSpacePressed}" />
 
         <!-- ENTER -->
-        <Button Content="ENTER" Width="80" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsEnterPressed}" />
+        <Button Content="ENTER" Width="80" FontWeight="Black" Padding="12,0"
+                Classes.KeyPressed="{Binding IsEnterPressed}" />
 
         <!-- ESC -->
         <Button Content="ESC" Width="70" FontWeight="Black" Padding="12,0" Classes.KeyPressed="{Binding IsEscPressed}" />

@@ -1,9 +1,9 @@
 ﻿using System;
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
 using Pacman.Factories;
 using Pacman.Models.Board;
 using Pacman.Models.Board.Cells;
@@ -23,19 +23,37 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<GridItemViewModel> _boardItems;
 
     [ObservableProperty] private Player? _playerr;
-    
-    [ObservableProperty]
-    private Direction _currentDirection = Direction.None;
 
-    [ObservableProperty]
-    private Direction _nextDirection = Direction.None;
+    [ObservableProperty] private Direction _currentDirection = Direction.None;
+
+    [ObservableProperty] private Direction _nextDirection = Direction.None;
+
+    [ObservableProperty] private int _score = 0;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPlaying))]
+    private bool _isPaused = false;
+
+    public bool IsPlaying => !IsPaused;
     
     private GridItemViewModel? _playerVisual;
     private readonly DispatcherTimer _gameLoopTimer;
-    
+
+    private int _pacmanAnimationFrame = 1;
+    private bool _pacmanAnimationForward = true;
+
     private Cell[,] _logicalBoard;
 
     private const int TileSize = 16;
+
+    public void TogglePause()
+    {
+        IsPaused = !IsPaused;
+    }
+
+    public void StopLoop()
+    {
+        _gameLoopTimer.Stop();
+    }
 
     /// <summary>
     /// Initializes the GameViewModel and sets up the game board.
@@ -44,7 +62,7 @@ public partial class GameViewModel : ObservableObject
     {
         BoardItems = new ObservableCollection<GridItemViewModel>();
         InitializeBoard();
-        
+
         _gameLoopTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(150)
@@ -70,19 +88,21 @@ public partial class GameViewModel : ObservableObject
             for (int x = 0; x < cols; x++)
             {
                 Cell cell = _logicalBoard[y, x];
-                IBrush color = GetColorForCell(cell);
+                Bitmap? sprite = GetSpriteForCell(cell);
+                int zIndex = GetZIndexForCell(cell);
 
                 GridItemViewModel item = new GridItemViewModel(
                     x * TileSize,
                     y * TileSize,
                     TileSize,
                     TileSize,
-                    color
+                    sprite,
+                    zIndex
                 );
 
                 if (cell is Player playerIn)
                 {
-                    Playerr =  playerIn;
+                    Playerr = playerIn;
                     _playerVisual = item;
                 }
 
@@ -90,12 +110,14 @@ public partial class GameViewModel : ObservableObject
             }
         }
     }
-    
+
     /// <summary>
     /// Evento central del Game Loop. Se ejecuta continuamente.
     /// </summary>
     private void GameLoopTick(object? sender, EventArgs e)
     {
+        if (IsPaused) return;
+
         if (Playerr == null || _playerVisual == null)
         {
             return;
@@ -107,16 +129,16 @@ public partial class GameViewModel : ObservableObject
         switch (NextDirection)
         {
             case Direction.Up:
-                intendedY--; 
+                intendedY--;
                 break;
             case Direction.Down:
                 intendedY++;
                 break;
-            case Direction.Left: 
-                intendedX--; 
+            case Direction.Left:
+                intendedX--;
                 break;
-            case Direction.Right: 
-                intendedX++; 
+            case Direction.Right:
+                intendedX++;
                 break;
         }
 
@@ -133,11 +155,11 @@ public partial class GameViewModel : ObservableObject
 
             switch (CurrentDirection)
             {
-                case Direction.Up: 
+                case Direction.Up:
                     currentY--;
                     break;
                 case Direction.Down:
-                    currentY++; 
+                    currentY++;
                     break;
                 case Direction.Left:
                     currentX--;
@@ -156,29 +178,25 @@ public partial class GameViewModel : ObservableObject
 
         _playerVisual.X = Playerr.X * TileSize;
         _playerVisual.Y = Playerr.Y * TileSize;
+
+        UpdatePlayerSprite();
     }
 
     /// <summary>
-    /// Determines the visual color for each cell type.
-    /// Used to render the static board layout.
-    /// Private because it's only called from InitializeBoard.
+    /// Determines the visual sprite for each cell type using the ImageHelper.
+    /// Walls and Empty cells return null because the background map image handles them.
     /// </summary>
-    /// <param name="cell">The cell model to get the color for.</param>
-    /// <returns>An IBrush color matching the cell type.</returns>
-    private IBrush GetColorForCell(Cell cell)
+    private Bitmap? GetSpriteForCell(Cell cell)
     {
         return cell switch
         {
-            Wall => Brushes.Blue,
-            Pellet => Brushes.White,
-            SuperPellet => Brushes.Yellow,
-            Player => Brushes.Red,
-            GhostGate => Brushes.HotPink,
-            Empty => Brushes.Black,
-            _ => Brushes.Black
+            Pellet => Helpers.ImageHelper.LoadFromAssets("other/pellet.png"),
+            SuperPellet => Helpers.ImageHelper.LoadFromAssets("other/super-pellet.png"),
+            Player => Helpers.ImageHelper.LoadFromAssets("pacman-right/1.png"),
+            _ => null
         };
     }
-    
+
     /// <summary>
     /// Updates the intended movement direction based on global keyboard input.
     /// Called by MainWindowViewModel.
@@ -194,18 +212,64 @@ public partial class GameViewModel : ObservableObject
             _ => NextDirection
         };
     }
-    
+
     /// <summary>
     /// Check if the destination coordination is valid for Pac-Man.
     /// </summary>
     private bool IsValidMove(int targetX, int targetY)
     {
-        if (targetY < 0 || targetY >= _logicalBoard.GetLength(0) || 
+        if (targetY < 0 || targetY >= _logicalBoard.GetLength(0) ||
             targetX < 0 || targetX >= _logicalBoard.GetLength(1))
         {
-            return false; 
+            return false;
         }
 
         return _logicalBoard[targetY, targetX].IsPacmanWalkable;
+    }
+
+    /// <summary>
+    /// Determines the drawing priority (Z-Index)
+    /// so that entities are not hidden behind the food.
+    /// </summary>
+    private int GetZIndexForCell(Cell cell)
+    {
+        return cell switch
+        {
+            Player => 3,
+            SuperPellet => 1,
+            Pellet => 1,
+            _ => 0
+        };
+    }
+
+    /// <summary>
+    /// Updates the player's sprite based on current direction and animation frame.
+    /// </summary>
+    private void UpdatePlayerSprite()
+    {
+        if (_playerVisual == null) return;
+
+        string folder = CurrentDirection switch
+        {
+            Direction.Up => "pacman-up",
+            Direction.Down => "pacman-down",
+            Direction.Left => "pacman-left",
+            Direction.Right => "pacman-right",
+            _ => "pacman-right"
+        };
+
+        if (_pacmanAnimationForward)
+        {
+            _pacmanAnimationFrame++;
+            if (_pacmanAnimationFrame >= 3) _pacmanAnimationForward = false;
+        }
+        else
+        {
+            _pacmanAnimationFrame--;
+            if (_pacmanAnimationFrame <= 1) _pacmanAnimationForward = true;
+        }
+
+        string spritePath = $"{folder}/{_pacmanAnimationFrame}.png";
+        _playerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);
     }
 }

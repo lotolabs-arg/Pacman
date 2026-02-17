@@ -1,4 +1,4 @@
-﻿using Avalonia.Media;
+﻿using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Pacman.ViewModels;
@@ -22,22 +22,28 @@ public partial class GridItemViewModel : ObservableObject
     private double _height;
     
     [ObservableProperty]
-    private IBrush _fillColor;
+    private Bitmap? _sprite;
+    
+    [ObservableProperty]
+    private int _zIndex;
 
     /// <summary>
-    /// Initializes a new GridItemViewModel with position, size, and color.
+    /// Initializes a new instance of the <see cref="GridItemViewModel"/> class.
+    /// Sets the position, dimensions, and visual sprite for a board cell.
     /// </summary>
-    /// <param name="x">Horizontal pixel coordinate.</param>
-    /// <param name="y">Vertical pixel coordinate.</param>
-    /// <param name="width">Width in pixels.</param>
-    /// <param name="height">Height in pixels.</param>
-    /// <param name="fillColor">The brush color for rendering.</param>
-    public GridItemViewModel(double x, double y, double width, double height, IBrush fillColor)
+    /// <param name="x">The horizontal pixel coordinate on the canvas.</param>
+    /// <param name="y">The vertical pixel coordinate on the canvas.</param>
+    /// <param name="width">The width of the cell in pixels.</param>
+    /// <param name="height">The height of the cell in pixels.</param>
+    /// <param name="sprite">The image sprite to render. Can be null for invisible cells (e.g., empty spaces or walls drawn on the background map).</param>
+    /// <param name="zIndex">The rendering layer.</param>
+    public GridItemViewModel(double x, double y, double width, double height, Bitmap? sprite, int zIndex)
     {
         X = x;
         Y = y;
         Width = width;
         Height = height;
-        FillColor = fillColor;
+        Sprite = sprite;
+        ZIndex = zIndex;
     }
 }

@@ -1,0 +1,43 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.BoardView"
+             x:DataType="vm:GameViewModel">
+
+    <Viewbox Stretch="Uniform" Width="415" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top">
+
+        <Grid Width="448" Height="496">
+
+            <Image Source="avares://Pacman/Assets/Map.png" Width="448" Height="496" Stretch="None" />
+
+            <ItemsControl ItemsSource="{Binding BoardItems}" Width="448" Height="496">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Canvas Background="Transparent" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <ItemsControl.Styles>
+                    <Style Selector="ContentPresenter" x:DataType="vm:GridItemViewModel">
+                        <Setter Property="Canvas.Left" Value="{Binding X}" />
+                        <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                        <Setter Property="ZIndex" Value="{Binding ZIndex}" />
+                        <Setter Property="Transitions">
+                            <Transitions>
+                                <DoubleTransition Property="Canvas.Left" Duration="0:0:0.15" Easing="LinearEasing" />
+                                <DoubleTransition Property="Canvas.Top" Duration="0:0:0.15" Easing="LinearEasing" />
+                            </Transitions>
+                        </Setter>
+                    </Style>
+                </ItemsControl.Styles>
+
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GridItemViewModel">
+                        <Image Source="{Binding Sprite}" Width="{Binding Width}" Height="{Binding Height}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </Grid>
+    </Viewbox>
+</UserControl>
