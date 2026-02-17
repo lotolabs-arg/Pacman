@@ -70,9 +70,26 @@ public partial class MainWindowViewModel : ObservableObject
             case "ENTER": IsEnterPressed = isPressed; break;
             case "ESC": IsEscPressed = isPressed; break;
         }
-        
+
         if (isPressed && CurrentState == AppState.Playing && _gameViewModel != null)
         {
+            if (keyName == "ESC")
+            {
+                _gameViewModel.TogglePause();
+                return;
+            }
+
+            if (_gameViewModel.IsPaused)
+            {
+                if (keyName == "SPACE" || keyName == "ENTER")
+                {
+                    _gameViewModel.StopLoop();
+                    ReturnToMenu();
+                }
+
+                return;
+            }
+
             _gameViewModel.SetDirectionFromInput(keyName);
         }
     }

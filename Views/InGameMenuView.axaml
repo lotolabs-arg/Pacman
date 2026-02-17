@@ -1,0 +1,96 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.InGameMenuView"
+             x:DataType="vm:GameViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Background" Value="Black" />
+            <Setter Property="Foreground" Value="#FFFF00" />
+            <Setter Property="BorderBrush" Value="#FFFF00" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="Button.Selected">
+            <Setter Property="Background" Value="#FFFF00" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+
+        <StackPanel Grid.Row="0" Spacing="10" HorizontalAlignment="Center">
+            <TextBlock Text="SCORE" FontFamily="Courier New" FontSize="28" FontWeight="Bold" Foreground="White"
+                       TextAlignment="Center" />
+            <TextBlock Text="{Binding Score}" FontFamily="Courier New" FontSize="24" FontWeight="Bold"
+                       Foreground="Yellow" TextAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="15">
+
+            <TextBlock Classes.playing="{Binding IsPlaying}"
+                       Classes.paused="{Binding IsPaused}"
+                       FontFamily="Courier New" FontSize="36" FontWeight="Black" HorizontalAlignment="Center">
+                <TextBlock.Effect>
+                    <DropShadowEffect Color="#FF0000" BlurRadius="10" OffsetX="0" OffsetY="0" Opacity="0.8" />
+                </TextBlock.Effect>
+                <TextBlock.Styles>
+                    <Style Selector="TextBlock.playing">
+                        <Setter Property="Text" Value="PLAYING" />
+                        <Style.Animations>
+                            <Animation Duration="0:0:0.8" IterationCount="Infinite" PlaybackDirection="Alternate"
+                                       Easing="SineEaseInOut">
+                                <KeyFrame Cue="0%">
+                                    <Setter Property="Foreground" Value="#FF0000" />
+                                </KeyFrame>
+                                <KeyFrame Cue="100%">
+                                    <Setter Property="Foreground" Value="#FFFF00" />
+                                </KeyFrame>
+                            </Animation>
+                        </Style.Animations>
+                    </Style>
+
+                    <Style Selector="TextBlock.paused">
+                        <Setter Property="Text" Value="PAUSED" />
+                        <Setter Property="Foreground" Value="Yellow" />
+                    </Style>
+                </TextBlock.Styles>
+            </TextBlock>
+
+            <StackPanel IsVisible="{Binding IsPlaying}" Spacing="5">
+                <TextBlock Text="PRESS ESC" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="TO PAUSE" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding IsPaused}" Spacing="5">
+                <TextBlock Text="PRESS ESC" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="TO RESUME" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" />
+
+                <TextBlock Text="PRESS SPACE/ENTER" FontFamily="Courier New" FontSize="16" FontWeight="Bold"
+                           Foreground="White" HorizontalAlignment="Center" Margin="0,15,0,0" />
+                <TextBlock Text="TO GO BACK" FontFamily="Courier New" FontSize="16" FontWeight="Bold"
+                           Foreground="White" HorizontalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+
+        <Button Grid.Row="2"
+                Content="GO BACK"
+                Width="180"
+                Classes.Selected="{Binding IsPaused}"
+                HorizontalAlignment="Center"
+                Margin="0,0,0,20" />
+    </Grid>
+</UserControl>
