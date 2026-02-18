@@ -1,7 +1,7 @@
 ﻿using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
-using Avalonia.Media;
+using System.Linq;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Pacman.Factories;
@@ -33,7 +33,13 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPlaying))]
     private bool _isPaused = false;
 
-    public bool IsPlaying => !IsPaused;
+    public event Action? OnGameOver;
+
+    [ObservableProperty] 
+    [NotifyPropertyChangedFor(nameof(IsPlaying))]
+    private bool _isGameOver = false;
+
+    public bool IsPlaying => !IsPaused && !IsGameOver;
     
     private GridItemViewModel? _playerVisual;
     private readonly DispatcherTimer _gameLoopTimer;
@@ -104,6 +110,10 @@ public partial class GameViewModel : ObservableObject
                 {
                     Playerr = playerIn;
                     _playerVisual = item;
+                }
+                else if (cell is Food foodItem)
+                {
+                    foodItem.OnConsumed += HandleFoodConsumed;
                 }
 
                 BoardItems.Add(item);
@@ -180,6 +190,7 @@ public partial class GameViewModel : ObservableObject
         _playerVisual.Y = Playerr.Y * TileSize;
 
         UpdatePlayerSprite();
+        CheckFoodCollisions();
     }
 
     /// <summary>
@@ -271,5 +282,61 @@ public partial class GameViewModel : ObservableObject
 
         string spritePath = $"{folder}/{_pacmanAnimationFrame}.png";
         _playerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);
+    }
+    
+    /// <summary>
+    /// Event handler for the Observer pattern. Adds points when food is consumed.
+    /// </summary>
+    private void HandleFoodConsumed(int points)
+    {
+        Score += points;
+    }
+    
+    /// <summary>
+    /// Checks if Pac-Man is standing on food.
+    /// If so, calls Consume() (triggering the Observer) and removes it from the board.
+    /// </summary>
+    private void CheckFoodCollisions()
+    {
+        int x = Playerr.X;
+        int y = Playerr.Y;
+        
+        if (_logicalBoard[y, x] is Food food && !food.Eaten)
+        {
+            food.Consume();
+
+            _logicalBoard[y, x] = new Empty(x, y);
+
+            var foodVisual = BoardItems.FirstOrDefault(item => 
+                item.X == x * TileSize && 
+                item.Y == y * TileSize && 
+                item.ZIndex == 1); 
+
+            if (foodVisual != null)
+            {
+                BoardItems.Remove(foodVisual);
+            }
+            
+            if (food is Pellet or SuperPellet)
+            {
+                CheckWinCondition();
+            }
+        }
+    }
+    
+    /// <summary>
+    /// Check if there are any Pellets or Super Pellets left on the
+    /// logic map. If there are none, trigger the end of the game.
+    /// </summary>
+    private void CheckWinCondition()
+    {
+        bool remainingPellets = _logicalBoard.Cast<Cell>().Any(cell => cell is Pellet or SuperPellet);
+
+        if (!remainingPellets)
+        {
+            StopLoop();
+            IsGameOver = true;
+            OnGameOver?.Invoke();
+        }
     }
 }
