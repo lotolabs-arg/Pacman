@@ -5,7 +5,7 @@
 /// </summary>
 public partial class SuperPellet : Food
 {
-    public SuperPellet(int x, int y) : base(x, y)
+    public SuperPellet(int x, int y) : base(x, y, 50)
     {
     }
 }

@@ -71,26 +71,39 @@ public partial class MainWindowViewModel : ObservableObject
             case "ESC": IsEscPressed = isPressed; break;
         }
 
-        if (isPressed && CurrentState == AppState.Playing && _gameViewModel != null)
+        if (isPressed && _gameViewModel != null)
         {
-            if (keyName == "ESC")
-            {
-                _gameViewModel.TogglePause();
-                return;
-            }
-
-            if (_gameViewModel.IsPaused)
+            if (CurrentState == AppState.GameOver)
             {
                 if (keyName == "SPACE" || keyName == "ENTER")
                 {
                     _gameViewModel.StopLoop();
                     ReturnToMenu();
                 }
-
-                return;
+                
+                return; 
             }
+            
+            if (CurrentState == AppState.Playing)
+            {
+                if (keyName == "ESC")
+                {
+                    _gameViewModel.TogglePause();
+                    return;
+                }
 
-            _gameViewModel.SetDirectionFromInput(keyName);
+                if (_gameViewModel.IsPaused)
+                {
+                    if (keyName == "SPACE" || keyName == "ENTER")
+                    {
+                        _gameViewModel.StopLoop();
+                        ReturnToMenu();
+                    }
+                    return; 
+                }
+
+                _gameViewModel.SetDirectionFromInput(keyName);
+            }
         }
     }
 
@@ -102,6 +115,9 @@ public partial class MainWindowViewModel : ObservableObject
     public void StartGame()
     {
         _gameViewModel = new GameViewModel();
+        
+        _gameViewModel.OnGameOver += EndGame; 
+        
         CurrentState = AppState.Playing;
         UpdateCurrentViewModel();
     }
