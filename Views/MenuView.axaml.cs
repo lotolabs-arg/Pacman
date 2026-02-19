@@ -96,8 +96,9 @@ public partial class MenuView : UserControl
         Button? startBtn = this.FindControl<Button>("StartBtn");
 
         if (startBtn is null)
+        {
             return;
-
+        }
         _isPulseState = !_isPulseState;
 
         IBrush pulseColor = _isPulseState ? Brushes.Red : Brushes.Yellow;
@@ -106,7 +107,6 @@ public partial class MenuView : UserControl
 
         if (DataContext is MenuViewModel viewModel && viewModel.SelectedMenuIndex == MenuIndex.Start)
         {
-            // Solo agrandarse/achicarse si está seleccionado
             if (_isPulseState)
             {
                 startBtn.RenderTransform = new ScaleTransform(1.05, 1.05);
@@ -118,7 +118,6 @@ public partial class MenuView : UserControl
         }
         else
         {
-            // Si no está seleccionado, siempre tamaño normal
             startBtn.RenderTransform = new ScaleTransform(1.0, 1.0);
         }
     }
@@ -143,8 +142,9 @@ public partial class MenuView : UserControl
         Button? exitBtn = this.FindControl<Button>("ExitBtn");
 
         if (startBtn is null || settingsBtn is null || exitBtn is null || DataContext is not MenuViewModel viewModel)
+        {
             return;
-
+        }
         startBtn.Classes.Remove("Selected");
         settingsBtn.Classes.Remove("Selected");
         exitBtn.Classes.Remove("Selected");

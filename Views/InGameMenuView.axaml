@@ -28,18 +28,24 @@
 
     <Grid RowDefinitions="Auto, *, Auto" Margin="20">
 
-        <StackPanel Grid.Row="0" Spacing="10" HorizontalAlignment="Center">
+        <StackPanel Grid.Row="0" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,50,0,0">
             <TextBlock Text="SCORE" FontFamily="Courier New" FontSize="28" FontWeight="Bold" Foreground="White"
-                       TextAlignment="Center" />
-            <TextBlock Text="{Binding Score}" FontFamily="Courier New" FontSize="24" FontWeight="Bold"
-                       Foreground="Yellow" TextAlignment="Center" />
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Context.Score}" FontFamily="Courier New" FontSize="28" FontWeight="Bold"
+                       Foreground="Yellow" HorizontalAlignment="Center" />
+
+            <TextBlock Text="LIVES" FontFamily="Courier New" FontSize="24" FontWeight="Bold" Foreground="White"
+                       HorizontalAlignment="Center" Margin="0,30,0,0" />
+            <TextBlock Text="{Binding Context.Playerr.Lives}" FontFamily="Courier New" FontSize="28" FontWeight="Bold"
+                       Foreground="Red" HorizontalAlignment="Center" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="15">
 
-            <TextBlock Classes.playing="{Binding IsPlaying}"
-                       Classes.paused="{Binding IsPaused}"
-                       Classes.gameover="{Binding IsGameOver}"
+            <TextBlock Classes.playing="{Binding Context.IsPlaying}"
+                       Classes.paused="{Binding Context.IsPaused}"
+                       Classes.win="{Binding Context.IsWon}"
+                       Classes.lose="{Binding Context.IsLost}"
                        FontFamily="Courier New" FontSize="36" FontWeight="Black" HorizontalAlignment="Center">
 
                 <TextBlock.Effect>
@@ -67,7 +73,7 @@
                         <Setter Property="Foreground" Value="Yellow" />
                     </Style>
 
-                    <Style Selector="TextBlock.gameover">
+                    <Style Selector="TextBlock.win">
                         <Setter Property="Text" Value="YOU WIN!" />
                         <Setter Property="RenderTransformOrigin" Value="50%,50%" />
                         <Style.Animations>
@@ -86,24 +92,29 @@
                             </Animation>
                         </Style.Animations>
                     </Style>
+
+                    <Style Selector="TextBlock.lose">
+                        <Setter Property="Text" Value="GAME OVER" />
+                        <Setter Property="Foreground" Value="Red" />
+                    </Style>
                 </TextBlock.Styles>
             </TextBlock>
 
-            <StackPanel IsVisible="{Binding IsPlaying}" Spacing="5">
+            <StackPanel IsVisible="{Binding Context.IsPlaying}" Spacing="5">
                 <TextBlock Text="PRESS ESC" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" />
                 <TextBlock Text="TO PAUSE" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel IsVisible="{Binding IsPaused}" Spacing="5">
+            <StackPanel IsVisible="{Binding Context.IsPaused}" Spacing="5">
                 <TextBlock Text="PRESS ESC" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" />
                 <TextBlock Text="TO RESUME" FontFamily="Courier New" FontSize="16" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" />
             </StackPanel>
 
-            <StackPanel IsVisible="{Binding !IsPlaying}" Margin="0,15,0,0" Spacing="5">
+            <StackPanel IsVisible="{Binding !Context.IsPlaying}" Margin="0,15,0,0" Spacing="5">
                 <TextBlock Text="PRESS SPACE/ENTER" FontFamily="Courier New" FontSize="16" FontWeight="Bold"
                            Foreground="White" HorizontalAlignment="Center" />
                 <TextBlock Text="TO GO BACK" FontFamily="Courier New" FontSize="16" FontWeight="Bold"
@@ -114,7 +125,7 @@
         <Button Grid.Row="2"
                 Content="GO BACK"
                 Width="180"
-                Classes.Selected="{Binding !IsPlaying}"
+                Classes.Selected="{Binding !Context.IsPlaying}"
                 HorizontalAlignment="Center"
                 Margin="0,0,0,20" />
     </Grid>
