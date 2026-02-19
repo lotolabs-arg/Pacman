@@ -88,11 +88,11 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 if (keyName == "ESC")
                 {
-                    _gameViewModel.TogglePause();
+                    _gameViewModel.Context.TogglePause();
                     return;
                 }
 
-                if (_gameViewModel.IsPaused)
+                if (_gameViewModel.Context.IsPaused)
                 {
                     if (keyName == "SPACE" || keyName == "ENTER")
                     {
@@ -109,23 +109,21 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Transitions the application from Menu to Playing state.
-    /// Creates a new GameViewModel instance and updates the current view.
-    /// Called by MenuViewModel when user selects "Start Game".
+    /// Initializes a new game instance and subscribes to its game over event.
     /// </summary>
     public void StartGame()
     {
         _gameViewModel = new GameViewModel();
         
-        _gameViewModel.OnGameOver += EndGame; 
+        _gameViewModel.Context.OnGameOver += EndGame;
         
         CurrentState = AppState.Playing;
         UpdateCurrentViewModel();
     }
-
+    
     /// <summary>
-    /// Transitions the application from Playing to GameOver state.
-    /// Keeps the current GameViewModel active (shows game over screen).
-    /// Called by GameViewModel when game ends (all lives lost or all pellets eaten).
+    /// Transitions the application to the GameOver state.
+    /// Triggered by the GameViewModel when win or loss conditions are met.
     /// </summary>
     public void EndGame()
     {
@@ -135,7 +133,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Transitions the application back to the Menu state.
     /// Disposes the GameViewModel and resets navigation.
-    /// Called by GameViewModel when user presses ESC during game over.
+    /// Called when the user presses SPACE or ENTER from the Pause or GameOver screens.
     /// </summary>
     public void ReturnToMenu()
     {

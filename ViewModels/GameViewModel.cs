@@ -1,119 +1,81 @@
 ﻿using System;
-using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Pacman.Factories;
-using Pacman.Models.Board;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Pacman.Models.Board.Cells;
 using Pacman.Models.Board.Cells.Entities;
+using Pacman.Models.Board.Cells.Entities.Ghosts;
 using Pacman.Models.Board.Cells.Food;
+using Pacman.Models.Core;
 using Pacman.Models.Enums;
+using Pacman.Strategies.GhostsStates;
 
 namespace Pacman.ViewModels;
 
 /// <summary>
-/// Manages the game board state and prepares visual data for rendering.
-/// Parses the game map layout and creates observable GridItemViewModel objects
-/// that represent each cell on the board.
+/// Visual projection of the GameContext. 
+/// Responsible ONLY for rendering the board items and animation frames.
 /// </summary>
 public partial class GameViewModel : ObservableObject
 {
-    [ObservableProperty] private ObservableCollection<GridItemViewModel> _boardItems;
-
-    [ObservableProperty] private Player? _playerr;
-
-    [ObservableProperty] private Direction _currentDirection = Direction.None;
-
-    [ObservableProperty] private Direction _nextDirection = Direction.None;
-
-    [ObservableProperty] private int _score = 0;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPlaying))]
-    private bool _isPaused = false;
-
-    public event Action? OnGameOver;
+    public GameContext Context { get; }
 
     [ObservableProperty] 
-    [NotifyPropertyChangedFor(nameof(IsPlaying))]
-    private bool _isGameOver = false;
-
-    public bool IsPlaying => !IsPaused && !IsGameOver;
+    private ObservableCollection<GridItemViewModel> _boardItems;
     
     private GridItemViewModel? _playerVisual;
+    private readonly Dictionary<Ghost, GridItemViewModel> _ghostVisuals = new();
     private readonly DispatcherTimer _gameLoopTimer;
 
     private int _pacmanAnimationFrame = 1;
     private bool _pacmanAnimationForward = true;
-
-    private Cell[,] _logicalBoard;
-
     private const int TileSize = 16;
 
-    public void TogglePause()
-    {
-        IsPaused = !IsPaused;
-    }
-
-    public void StopLoop()
-    {
-        _gameLoopTimer.Stop();
-    }
-
-    /// <summary>
-    /// Initializes the GameViewModel and sets up the game board.
-    /// </summary>
     public GameViewModel()
     {
+        Context = new GameContext();
         BoardItems = new ObservableCollection<GridItemViewModel>();
-        InitializeBoard();
+        
+        InitializeVisuals();
 
-        _gameLoopTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(150)
-        };
+        Context.OnFoodConsumed += HandleVisualFoodConsumed;
+        Context.OnEntitiesReset += SyncEntitiesVisuals;
+        Context.OnGameOver += () => StopLoop();
+
+        _gameLoopTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _gameLoopTimer.Tick += GameLoopTick;
         _gameLoopTimer.Start();
     }
 
-    /// <summary>
-    /// Parses the game map layout using BoardFactory and populates BoardItems.
-    /// Each cell type (Wall, Pellet, Empty, etc.) is converted to a GridItemViewModel
-    /// with appropriate color and positioning.
-    /// Private because it's only called during initialization.
-    /// </summary>
-    private void InitializeBoard()
+    public void StopLoop() => _gameLoopTimer.Stop();
+
+    private void InitializeVisuals()
     {
-        _logicalBoard = BoardFactory.CreateBoard(GameMap.Layout);
-        int rows = _logicalBoard.GetLength(0);
-        int cols = _logicalBoard.GetLength(1);
+        var logicalBoard = Context.LogicalBoard;
+        int rows = logicalBoard.GetLength(0);
+        int cols = logicalBoard.GetLength(1);
 
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < cols; x++)
             {
-                Cell cell = _logicalBoard[y, x];
+                Cell cell = logicalBoard[y, x];
                 Bitmap? sprite = GetSpriteForCell(cell);
                 int zIndex = GetZIndexForCell(cell);
 
                 GridItemViewModel item = new GridItemViewModel(
-                    x * TileSize,
-                    y * TileSize,
-                    TileSize,
-                    TileSize,
-                    sprite,
-                    zIndex
-                );
+                    x * TileSize, y * TileSize, TileSize, TileSize, sprite, zIndex);
 
-                if (cell is Player playerIn)
+                if (cell is Player)
                 {
-                    Playerr = playerIn;
                     _playerVisual = item;
                 }
-                else if (cell is Food foodItem)
+                else if (cell is Ghost ghostIn)
                 {
-                    foodItem.OnConsumed += HandleFoodConsumed;
+                    _ghostVisuals.Add(ghostIn, item);
                 }
 
                 BoardItems.Add(item);
@@ -121,146 +83,33 @@ public partial class GameViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Evento central del Game Loop. Se ejecuta continuamente.
-    /// </summary>
     private void GameLoopTick(object? sender, EventArgs e)
     {
-        if (IsPaused) return;
+        Context.Update(); 
+        
+        SyncEntitiesVisuals(); 
+        UpdatePlayerSprite(); 
+    }
 
-        if (Playerr == null || _playerVisual == null)
+    private void HandleVisualFoodConsumed(Food food, int x, int y)
+    {
+        var foodVisual = BoardItems.FirstOrDefault(item => 
+            item.X == x * TileSize && item.Y == y * TileSize && item.ZIndex == 1); 
+
+        if (foodVisual != null)
+        {
+            BoardItems.Remove(foodVisual);
+        }
+    }
+
+    private void UpdatePlayerSprite()
+    {
+        if (_playerVisual == null || Context.Playerr == null)
         {
             return;
         }
 
-        int intendedX = Playerr.X;
-        int intendedY = Playerr.Y;
-
-        switch (NextDirection)
-        {
-            case Direction.Up:
-                intendedY--;
-                break;
-            case Direction.Down:
-                intendedY++;
-                break;
-            case Direction.Left:
-                intendedX--;
-                break;
-            case Direction.Right:
-                intendedX++;
-                break;
-        }
-
-        if (NextDirection != Direction.None && IsValidMove(intendedX, intendedY))
-        {
-            CurrentDirection = NextDirection;
-            Playerr.X = intendedX;
-            Playerr.Y = intendedY;
-        }
-        else if (CurrentDirection != Direction.None)
-        {
-            int currentX = Playerr.X;
-            int currentY = Playerr.Y;
-
-            switch (CurrentDirection)
-            {
-                case Direction.Up:
-                    currentY--;
-                    break;
-                case Direction.Down:
-                    currentY++;
-                    break;
-                case Direction.Left:
-                    currentX--;
-                    break;
-                case Direction.Right:
-                    currentX++;
-                    break;
-            }
-
-            if (IsValidMove(currentX, currentY))
-            {
-                Playerr.X = currentX;
-                Playerr.Y = currentY;
-            }
-        }
-
-        _playerVisual.X = Playerr.X * TileSize;
-        _playerVisual.Y = Playerr.Y * TileSize;
-
-        UpdatePlayerSprite();
-        CheckFoodCollisions();
-    }
-
-    /// <summary>
-    /// Determines the visual sprite for each cell type using the ImageHelper.
-    /// Walls and Empty cells return null because the background map image handles them.
-    /// </summary>
-    private Bitmap? GetSpriteForCell(Cell cell)
-    {
-        return cell switch
-        {
-            Pellet => Helpers.ImageHelper.LoadFromAssets("other/pellet.png"),
-            SuperPellet => Helpers.ImageHelper.LoadFromAssets("other/super-pellet.png"),
-            Player => Helpers.ImageHelper.LoadFromAssets("pacman-right/1.png"),
-            _ => null
-        };
-    }
-
-    /// <summary>
-    /// Updates the intended movement direction based on global keyboard input.
-    /// Called by MainWindowViewModel.
-    /// </summary>
-    public void SetDirectionFromInput(string keyName)
-    {
-        NextDirection = keyName switch
-        {
-            "UP" or "W" => Direction.Up,
-            "DOWN" or "S" => Direction.Down,
-            "LEFT" or "A" => Direction.Left,
-            "RIGHT" or "D" => Direction.Right,
-            _ => NextDirection
-        };
-    }
-
-    /// <summary>
-    /// Check if the destination coordination is valid for Pac-Man.
-    /// </summary>
-    private bool IsValidMove(int targetX, int targetY)
-    {
-        if (targetY < 0 || targetY >= _logicalBoard.GetLength(0) ||
-            targetX < 0 || targetX >= _logicalBoard.GetLength(1))
-        {
-            return false;
-        }
-
-        return _logicalBoard[targetY, targetX].IsPacmanWalkable;
-    }
-
-    /// <summary>
-    /// Determines the drawing priority (Z-Index)
-    /// so that entities are not hidden behind the food.
-    /// </summary>
-    private int GetZIndexForCell(Cell cell)
-    {
-        return cell switch
-        {
-            Player => 3,
-            SuperPellet => 1,
-            Pellet => 1,
-            _ => 0
-        };
-    }
-
-    /// <summary>
-    /// Updates the player's sprite based on current direction and animation frame.
-    /// </summary>
-    private void UpdatePlayerSprite()
-    {
-        if (_playerVisual == null) return;
-
-        string folder = CurrentDirection switch
+        string folder = Context.Playerr.CurrentDirection switch
         {
             Direction.Up => "pacman-up",
             Direction.Down => "pacman-down",
@@ -272,71 +121,116 @@ public partial class GameViewModel : ObservableObject
         if (_pacmanAnimationForward)
         {
             _pacmanAnimationFrame++;
-            if (_pacmanAnimationFrame >= 3) _pacmanAnimationForward = false;
+            if (_pacmanAnimationFrame >= 3)
+            {
+                _pacmanAnimationForward = false;
+            }
         }
         else
         {
             _pacmanAnimationFrame--;
-            if (_pacmanAnimationFrame <= 1) _pacmanAnimationForward = true;
+            if (_pacmanAnimationFrame <= 1)
+            {
+                _pacmanAnimationForward = true;
+            }
         }
 
-        string spritePath = $"{folder}/{_pacmanAnimationFrame}.png";
-        _playerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);
+        _playerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets($"{folder}/{_pacmanAnimationFrame}.png");
     }
-    
-    /// <summary>
-    /// Event handler for the Observer pattern. Adds points when food is consumed.
-    /// </summary>
-    private void HandleFoodConsumed(int points)
+
+    private Bitmap? GetSpriteForCell(Cell cell)
     {
-        Score += points;
-    }
-    
-    /// <summary>
-    /// Checks if Pac-Man is standing on food.
-    /// If so, calls Consume() (triggering the Observer) and removes it from the board.
-    /// </summary>
-    private void CheckFoodCollisions()
-    {
-        int x = Playerr.X;
-        int y = Playerr.Y;
-        
-        if (_logicalBoard[y, x] is Food food && !food.Eaten)
+        return cell switch
         {
-            food.Consume();
-
-            _logicalBoard[y, x] = new Empty(x, y);
-
-            var foodVisual = BoardItems.FirstOrDefault(item => 
-                item.X == x * TileSize && 
-                item.Y == y * TileSize && 
-                item.ZIndex == 1); 
-
-            if (foodVisual != null)
-            {
-                BoardItems.Remove(foodVisual);
-            }
+            Pellet => Helpers.ImageHelper.LoadFromAssets("other/pellet.png"),
+            SuperPellet => Helpers.ImageHelper.LoadFromAssets("other/super-pellet.png"),
+            Player => Helpers.ImageHelper.LoadFromAssets("pacman-right/1.png"),
+            Ghost g => Helpers.ImageHelper.LoadFromAssets($"ghosts/{g.Name.ToLower()}/{g.Name.ToLower()}-right.png"),
             
-            if (food is Pellet or SuperPellet)
-            {
-                CheckWinCondition();
-            }
+            _ => null
+        };
+    }
+
+    private int GetZIndexForCell(Cell cell)
+    {
+        return cell switch
+        {
+            Player => 3, 
+            Ghost => 2, 
+            SuperPellet => 1, 
+            Pellet => 1, 
+            _ => 0
+        };
+    }
+
+    /// <summary>
+    /// Enruta el teclado de la vista directo al motor.
+    /// </summary>
+    public void SetDirectionFromInput(string keyName)
+    {
+        if (Context.Playerr == null)
+        {
+            return;
         }
+        
+        Direction dir = keyName switch
+        {
+            "UP" or "W" => Direction.Up,
+            "DOWN" or "S" => Direction.Down,
+            "LEFT" or "A" => Direction.Left,
+            "RIGHT" or "D" => Direction.Right,
+            _ => Context.Playerr.NextDirection 
+        };
+        Context.Playerr.SetNextDirection(dir);
     }
     
-    /// <summary>
-    /// Check if there are any Pellets or Super Pellets left on the
-    /// logic map. If there are none, trigger the end of the game.
-    /// </summary>
-    private void CheckWinCondition()
+    private void SyncEntitiesVisuals()
     {
-        bool remainingPellets = _logicalBoard.Cast<Cell>().Any(cell => cell is Pellet or SuperPellet);
-
-        if (!remainingPellets)
+        if (_playerVisual != null && Context.Playerr != null)
         {
-            StopLoop();
-            IsGameOver = true;
-            OnGameOver?.Invoke();
+            _playerVisual.X = Context.Playerr.X * TileSize;
+            _playerVisual.Y = Context.Playerr.Y * TileSize;
+        }
+
+        foreach (var ghost in Context.Ghosts)
+        {
+            if (_ghostVisuals.TryGetValue(ghost, out var visual))
+            {
+                visual.X = ghost.X * TileSize;
+                visual.Y = ghost.Y * TileSize;
+
+                string spritePath = "";
+
+                if (ghost.State is FrightenedState)
+                {
+                    spritePath = "ghosts/blue_ghost.png";
+                }
+                else if (ghost.State is EatenState)
+                {
+                    string dirString = ghost.CurrentDirection switch
+                    {
+                        Direction.Up => "up",
+                        Direction.Down => "down",
+                        Direction.Left => "left",
+                        Direction.Right => "right",
+                        _ => "right"
+                    };
+                    spritePath = $"ghosts/eyes/eyes-{dirString}.png";
+                }
+                else
+                {
+                    string dirString = ghost.CurrentDirection switch
+                    {
+                        Direction.Up => "up",
+                        Direction.Down => "down",
+                        Direction.Left => "left",
+                        Direction.Right => "right",
+                        _ => "right"
+                    };
+                    spritePath = $"ghosts/{ghost.Name.ToLower()}/{ghost.Name.ToLower()}-{dirString}.png";
+                }
+
+                visual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);            }
         }
     }
 }

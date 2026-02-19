@@ -1,6 +1,9 @@
 ﻿using Pacman.Models.Board.Cells;
 using Pacman.Models.Board.Cells.Entities;
+using Pacman.Models.Board.Cells.Entities.Ghosts;
+using Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 using Pacman.Models.Board.Cells.Food;
+using Pacman.Strategies;
 
 namespace Pacman.Factories;
 
@@ -34,7 +37,13 @@ public static class BoardFactory
                     'O' => new SuperPellet(x, y),
                     '-' => new GhostGate(x, y),
                     'P' => new Player(x, y),
+                    
                     ' ' => new Empty(x, y),
+                    
+                    'B' => new Ghost(x, y, "Blinky", new BlinkyMovementAI()),
+                    'K' => new Ghost(x, y, "Pinky", new PinkyMovementAI()),
+                    'I' => new Ghost(x, y, "Inky", new InkyMovementAI()),
+                    'C' => new Ghost(x, y, "Clyde", new ClydeMovementAI()),                    
                     _ => new Empty(x, y)
                 };
             }
