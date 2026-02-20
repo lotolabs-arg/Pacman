@@ -11,5 +11,12 @@
         
         <views:InGameMenuView Grid.Column="1" Margin="60,0,0,0" />
         
+        <Panel Grid.Column="0" Grid.ColumnSpan="2" 
+               IsVisible="{Binding IsGameOverOverlayVisible}" 
+               ZIndex="100">
+               
+            <views:GameOverView DataContext="{Binding GameOverOverlay}" />
+            
+        </Panel>
     </Grid>
 </UserControl>

@@ -1,0 +1,36 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.GameOverView"
+             x:DataType="vm:GameOverViewModel">
+    
+    <Panel Background="#CC000000">
+        
+        <Border Background="Black" BorderBrush="Yellow" BorderThickness="4"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Padding="40">
+            <StackPanel Spacing="20" HorizontalAlignment="Center">
+                
+                <TextBlock Text="GAME OVER" Foreground="Red" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
+                
+                <TextBlock Text="{Binding FinalScore, StringFormat='FINAL SCORE: {0}'}" 
+                           Foreground="White" FontSize="24" HorizontalAlignment="Center"/>
+
+                <TextBlock Text="ENTER YOUR INITIALS:" 
+                           Foreground="Yellow" FontSize="18" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+                
+                <TextBox Text="{Binding Pseudonym, Mode=TwoWay}" 
+                         MaxLength="5" 
+                         FontSize="28" 
+                         FontWeight="Bold"
+                         HorizontalContentAlignment="Center"
+                         Width="150"
+                         KeyDown="OnInputKeyDown"
+                         x:Name="InitialsTextBox"/>
+
+                <TextBlock Text="PRESS SPACE TO CONTINUE" 
+                           Foreground="Gray" FontSize="14" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            </StackPanel>
+        </Border>
+    </Panel>
+</UserControl>

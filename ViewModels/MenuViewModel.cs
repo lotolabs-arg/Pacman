@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pacman.Models.Enums;
+using Pacman.Services;
 
 namespace Pacman.ViewModels;
 
@@ -18,6 +19,8 @@ public partial class MenuViewModel : ObservableObject
     private readonly DispatcherTimer _textAnimationTimer;
 
     private readonly DispatcherTimer _pulseTimer;
+    
+    private readonly AudioService _audioService = new();
 
     [ObservableProperty] private string _startButtonText = "INSERT COIN";
 
@@ -63,6 +66,7 @@ public partial class MenuViewModel : ObservableObject
         };
         _pulseTimer.Tick += OnPulseTick;
         _pulseTimer.Start();
+        _audioService.PlayRandomMenuMusic();
     }
 
     /// <summary>
@@ -94,6 +98,7 @@ public partial class MenuViewModel : ObservableObject
         {
             case "UP":
             case "W":
+                _audioService.PlaySfx("menu", "navigation.wav");
                 SelectedMenuIndex = (SelectedMenuIndex == MenuIndex.Start)
                     ? MenuIndex.Exit
                     : SelectedMenuIndex - 1;
@@ -101,17 +106,20 @@ public partial class MenuViewModel : ObservableObject
 
             case "DOWN":
             case "S":
+                _audioService.PlaySfx("menu", "navigation.wav");
                 SelectedMenuIndex = (SelectedMenuIndex == MenuIndex.Exit)
                     ? MenuIndex.Start
                     : SelectedMenuIndex + 1;
                 break;
 
             case "ESC":
+                _audioService.PlaySfx("menu", "navigation.wav");
                 SelectedMenuIndex = MenuIndex.Exit;
                 break;
 
             case "ENTER":
             case "SPACE":
+                _audioService.PlaySfx("menu", "confirmation.wav");
                 ExecuteSelectedMenuItem();
                 break;
         }
@@ -140,13 +148,19 @@ public partial class MenuViewModel : ObservableObject
 
 
     /// <summary>
-    /// Halts menu animations and instructs the main window controller to transition into the gameplay state.
+    /// Halts menu animations, stops all menu audio, and instructs the main window controller 
+    /// to transition into the gameplay state.
     /// </summary>
     [RelayCommand]
     private void StartGame()
     {
         _textAnimationTimer.Stop();
         _pulseTimer.Stop();
+        
+        _audioService.StopAll();
+        
+        _audioService.PlaySfx("in-game", "start.wav");
+        
         _mainWindowViewModel.StartGame();
     }
 

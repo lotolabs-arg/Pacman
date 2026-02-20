@@ -15,14 +15,14 @@ public abstract partial class Food : Cell
     [ObservableProperty]
     private bool _eaten;
 
-    private ushort _points;
+    private uint _points;
     
     /// <summary>
     /// Event triggered when the item is consumed, broadcasting the point value to listeners (e.g., GameContext).
     /// </summary>
-    public event Action<ushort>? OnConsumed;
+    public event Action<uint>? OnConsumed;
 
-    private ushort Points
+    private uint Points
     {
         get => _points;
         set => _points = value;
@@ -35,7 +35,7 @@ public abstract partial class Food : Cell
     /// <param name="x">The X coordinate on the grid.</param>
     /// <param name="y">The Y coordinate on the grid.</param>
     /// <param name="points">The score value of this food item.</param>
-    protected Food(byte x, byte y, ushort points) : base(x, y, true, true)
+    protected Food(byte x, byte y, uint points) : base(x, y, true, true)
     {
         Eaten = false;
         Points = points;
