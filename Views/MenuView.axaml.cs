@@ -11,9 +11,8 @@ using Pacman.ViewModels;
 namespace Pacman.Views;
 
 /// <summary>
-/// Code-behind for the MenuView UserControl.
-/// Handles visual animations (pulse effect and text blinking) that are
-/// difficult or inefficient to implement purely in XAML.
+/// Code-behind for the main menu view.
+/// Manages visual UI animations (pulsing effects and text blinking) and routes local keyboard navigation.
 /// </summary>
 public partial class MenuView : UserControl
 {
@@ -24,8 +23,7 @@ public partial class MenuView : UserControl
     private bool _isTextToggled;
 
     /// <summary>
-    /// Initializes the MenuView and sets up animation timers.
-    /// Timers are started in OnLoaded after the view is rendered.
+    /// Initializes a new instance of the <see cref="MenuView"/> class and configures animation timers.
     /// </summary>
     public MenuView()
     {
@@ -45,23 +43,25 @@ public partial class MenuView : UserControl
     }
 
     /// <summary>
-    /// Called when the MenuView is loaded and rendered.
-    /// Starts the animation timers and gives focus to the view for keyboard input.
+    /// Triggers when the control is added to the visual tree.
+    /// Ensures the view can accept keyboard focus and starts UI animations.
     /// </summary>
+    /// <param name="e">The routed event arguments.</param>
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        this.Focusable = true;
-        this.Focus();
+        Focusable = true;
+        Focus();
 
         _heartbeatTimer.Start();
         _textAnimationTimer.Start();
     }
 
     /// <summary>
-    /// Called when the MenuView is unloaded (e.g., when switching to GameView).
-    /// Stops animation timers to prevent resource leaks and timer callbacks.
+    /// Triggers when the control is removed from the visual tree.
+    /// Safely halts animation timers to prevent memory leaks and background processing.
     /// </summary>
+    /// <param name="e">The routed event arguments.</param>
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
@@ -70,9 +70,9 @@ public partial class MenuView : UserControl
     }
 
     /// <summary>
-    /// Handles keyboard input for menu navigation.
-    /// Forwards key events to MenuViewModel and updates visual state.
+    /// Captures keyboard events specifically for menu selection navigation.
     /// </summary>
+    /// <param name="e">The keyboard event arguments.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -86,11 +86,10 @@ public partial class MenuView : UserControl
     }
 
     /// <summary>
-    /// Handles the visual pulse of the START button (color and scale).
-    /// Called by _heartbeatTimer every 400ms.
-    /// Only pulses when the START button is selected.
-    /// Color always changes regardless of selection.
+    /// Executes the scaling and color-shifting logic for the start button's heartbeat effect.
     /// </summary>
+    /// <param name="sender">The source of the event.</param>
+    /// <param name="e">The event arguments.</param>
     private void OnHeartbeatTick(object? sender, EventArgs e)
     {
         Button? startBtn = this.FindControl<Button>("StartBtn");
@@ -122,18 +121,24 @@ public partial class MenuView : UserControl
         }
     }
 
+    /// <summary>
+    /// Toggles the text value of the start button to create a classic arcade blinking effect.
+    /// </summary>
+    /// <param name="sender">The source of the event.</param>
+    /// <param name="e">The event arguments.</param>
     private void OnTextAnimationTick(object? sender, EventArgs e)
     {
-        if (DataContext is MenuViewModel viewModel)
+        if (DataContext is not MenuViewModel viewModel)
         {
-            _isTextToggled = !_isTextToggled;
-            viewModel.StartButtonText = _isTextToggled ? "START GAME" : "INSERT COIN";
+            return;
         }
+        _isTextToggled = !_isTextToggled;
+        viewModel.StartButtonText = _isTextToggled ? "START GAME" : "INSERT COIN";
     }
 
     /// <summary>
-    /// Synchronizes the visual state (highlighting) of buttons based on current menu selection.
-    /// Applies the "Selected" class to the active menu item.
+    /// Synchronizes the visual state (highlighting) of buttons based on the current menu selection.
+    /// Applies the "Selected" class dynamically.
     /// </summary>
     private void UpdateVisualClasses()
     {

@@ -6,28 +6,33 @@ using Pacman.ViewModels;
 namespace Pacman.Views;
 
 /// <summary>
-/// Main window code-behind. Handles raw keyboard input events and forwards
-/// key state changes to the MainWindowViewModel for real-time display updates.
+/// Main window code-behind. Handles raw hardware keyboard input events and forwards
+/// key state changes to the MainWindowViewModel for real-time processing.
 /// </summary>
 public partial class MainWindow : Window
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MainWindow"/> class.
+    /// </summary>
     public MainWindow()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    /// Handles window drag by the drag handle in bottom-right corner.
+    /// Enables custom window dragging functionality when interacting with the designated drag handle.
     /// </summary>
+    /// <param name="sender">The source of the event.</param>
+    /// <param name="e">The pointer event arguments containing positional data.</param>
     private void OnMoveWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        this.BeginMoveDrag(e);
+        BeginMoveDrag(e);
     }
 
     /// <summary>
-    /// Captures keyboard key down events and updates ViewModel key state.
-    /// Called whenever any key is pressed.
+    /// Captures hardware key down events, normalizes them, and updates the ViewModel key state.
     /// </summary>
+    /// <param name="e">The keyboard event arguments.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -40,9 +45,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Captures keyboard key up events and updates ViewModel key state.
-    /// Called whenever any key is released.
+    /// Captures hardware key up events, normalizes them, and updates the ViewModel key state.
     /// </summary>
+    /// <param name="e">The keyboard event arguments.</param>
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);

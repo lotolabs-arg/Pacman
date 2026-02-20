@@ -1,11 +1,15 @@
 ﻿namespace Pacman.Models.Enums;
 
 /// <summary>
-/// Represents the four possible movement directions on the board.
+/// Specifies the valid cardinal movement directions for entities on the grid.
 /// </summary>
 public enum Direction
 {
+    /// <summary>
+    /// When no movement is currently intended or occurring.
+    /// </summary>
     None,
+    
     Up,
     Down,
     Left,

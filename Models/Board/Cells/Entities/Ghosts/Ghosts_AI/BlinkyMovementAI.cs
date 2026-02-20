@@ -3,11 +3,12 @@
 namespace Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 
 /// <summary>
-/// Aggressive AI logic for Blinky.
-/// Target Tile: Pac-Man's exact current location.
+/// Implements aggressive tracking AI. 
+/// Blinky continually calculates the shortest path to the exact tile the player currently occupies.
 /// </summary>
 public class BlinkyMovementAI : BaseAI
 {
+    /// <inheritdoc/>
     public override void Move(Ghost ghost, Cell[,] logicalBoard, Player targetPlayer, List<Ghost> allGhosts)
     {
         if (CheckHouse(ghost, logicalBoard))
@@ -15,8 +16,8 @@ public class BlinkyMovementAI : BaseAI
             return;
         }       
         
-        int targetX = targetPlayer.X;
-        int targetY = targetPlayer.Y;
+        byte targetX = targetPlayer.X;
+        byte targetY = targetPlayer.Y;
 
         ExecuteMovement(ghost, logicalBoard, targetX, targetY);
     }

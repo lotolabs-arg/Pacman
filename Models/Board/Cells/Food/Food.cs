@@ -4,31 +4,46 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Pacman.Models.Board.Cells.Food;
 
 /// <summary>
-/// Represents the base class for all consumable items on the board.
+/// Represents a consumable item on the board. 
+/// Inherits from <see cref="Cell"/> to exist on the grid as a walkable entity.
 /// </summary>
 public abstract partial class Food : Cell
 {
+    /// <summary>
+    /// Tracks whether this food item has already been consumed by the player.
+    /// </summary>
     [ObservableProperty]
     private bool _eaten;
 
-    private int _points;
+    private ushort _points;
     
-    public event Action<int>? OnConsumed;
+    /// <summary>
+    /// Event triggered when the item is consumed, broadcasting the point value to listeners (e.g., GameContext).
+    /// </summary>
+    public event Action<ushort>? OnConsumed;
 
-    public int Points
+    private ushort Points
     {
         get => _points;
-        private set => _points = value;
+        set => _points = value;
     }
 
-    public Food(int x, int y, int points) : base(x, y, true, true)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Food"/> class.
+    /// Food is walkable by both the player and ghosts by default.
+    /// </summary>
+    /// <param name="x">The X coordinate on the grid.</param>
+    /// <param name="y">The Y coordinate on the grid.</param>
+    /// <param name="points">The score value of this food item.</param>
+    protected Food(byte x, byte y, ushort points) : base(x, y, true, true)
     {
         Eaten = false;
         Points = points;
     }
     
     /// <summary>
-    /// Change the status and trigger the notification to observers.
+    /// Marks the food as eaten and triggers the <see cref="OnConsumed"/> event.
+    /// Ensures the food can only be consumed once.
     /// </summary>
     public void Consume()
     {

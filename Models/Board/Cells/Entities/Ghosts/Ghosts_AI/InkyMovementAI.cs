@@ -4,8 +4,13 @@ using Pacman.Models.Enums;
 
 namespace Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 
+/// <summary>
+/// Implements cooperative ambush AI. 
+/// Inky calculates his target tile by using Blinky's current position and projecting a vector past the player's current location.
+/// </summary>
 public class InkyMovementAI : BaseAI
 {
+    /// <inheritdoc/>
     public override void Move(Ghost ghost, Cell[,] logicalBoard, Player targetPlayer, List<Ghost> allGhosts)
     {
         if (CheckHouse(ghost, logicalBoard))
@@ -17,8 +22,8 @@ public class InkyMovementAI : BaseAI
 
         if (blinky == null) return;
 
-        int pivotX = targetPlayer.X;
-        int pivotY = targetPlayer.Y;
+        byte pivotX = targetPlayer.X;
+        byte pivotY = targetPlayer.Y;
         
         switch (targetPlayer.CurrentDirection)
         {
@@ -36,11 +41,11 @@ public class InkyMovementAI : BaseAI
                 break;
         }
 
-        int vectorX = pivotX - blinky.X;
-        int vectorY = pivotY - blinky.Y;
+        byte vectorX = (byte)(pivotX - blinky.X);
+        byte vectorY = (byte)(pivotY - blinky.Y);
 
-        int targetX = blinky.X + (vectorX * 2);
-        int targetY = blinky.Y + (vectorY * 2);
+        byte targetX = (byte)(blinky.X + (vectorX * 2));
+        byte targetY = (byte)(blinky.Y + (vectorY * 2));
 
         ExecuteMovement(ghost, logicalBoard, targetX, targetY);
     }

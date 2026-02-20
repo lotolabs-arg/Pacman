@@ -6,44 +6,60 @@ using Pacman.Strategies.GhostsStates;
 
 namespace Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 
+/// <summary>
+/// Provides the foundational pathfinding and movement logic for all ghost AI strategies.
+/// </summary>
 public abstract class BaseAI : IMovementStrategy
 {
+    /// <summary>
+    /// Determines the next move for the ghost based on its specific AI personality.
+    /// </summary>
+    /// <param name="ghost">The ghost entity executing the movement.</param>
+    /// <param name="logicalBoard">The current state of the game board.</param>
+    /// <param name="targetPlayer">The player entity to track or avoid.</param>
+    /// <param name="allGhosts">A list of all ghosts on the board, used for complex AI calculations (e.g., Inky).</param>
     public abstract void Move(Ghost ghost, Cell[,] logicalBoard, Player targetPlayer, List<Ghost> allGhosts);
 
     /// <summary>
-    /// Core method that calculates and applies movement towards a target (Target X, Y).
+    /// Calculates the shortest path to a specific target tile using straight-line (Euclidean) distance 
+    /// and applies the best valid movement direction. Prevents the ghost from reversing its current direction.
     /// </summary>
-    protected static void ExecuteMovement(Ghost ghost, Cell[,] logicalBoard, int targetX, int targetY)
+    /// <param name="ghost">The ghost entity executing the movement.</param>
+    /// <param name="logicalBoard">The current state of the game board.</param>
+    /// <param name="targetX">The X coordinate of the target destination.</param>
+    /// <param name="targetY">The Y coordinate of the target destination.</param>
+    protected static void ExecuteMovement(Ghost ghost, Cell[,] logicalBoard, byte targetX, byte targetY)
     {
-        int gx = ghost.X;
-        int gy = ghost.Y;
+        byte gx = ghost.X;
+        byte gy = ghost.Y;
 
-        var validMoves = new List<(Direction Dir, int X, int Y)>();
+        var validMoves = new List<(Direction Dir, byte X, byte Y)>();
 
         if (gy > 0 && IsValidMove(ghost, logicalBoard[gy - 1, gx], Direction.Up) &&
             ghost.CurrentDirection != Direction.Down)
         {
-            validMoves.Add((Direction.Up, gx, gy - 1));
+            validMoves.Add((Direction.Up, gx, (byte)(gy - 1)));
         }
 
-        if (gx > 0 && IsValidMove(ghost, logicalBoard[gy, gx - 1], Direction.Left) &&
+        if (gx > 0 && 
+            IsValidMove(ghost, logicalBoard[gy, gx - 1], Direction.Left) &&
             ghost.CurrentDirection != Direction.Right)
         {
-            validMoves.Add((Direction.Left, gx - 1, gy));
+            validMoves.Add((Direction.Left, (byte)(gx - 1), gy));
         }
 
         if (gy < logicalBoard.GetLength(0) - 1 &&
             IsValidMove(ghost, logicalBoard[gy + 1, gx], Direction.Down) &&
             ghost.CurrentDirection != Direction.Up)
         {
-            validMoves.Add((Direction.Down, gx, gy + 1));
+            validMoves.Add((Direction.Down, gx, (byte)(gy + 1)));
         }
 
         if (gx < logicalBoard.GetLength(1) - 1 &&
             IsValidMove(ghost, logicalBoard[gy, gx + 1], Direction.Right) &&
             ghost.CurrentDirection != Direction.Left)
         {
-            validMoves.Add((Direction.Right, gx + 1, gy));
+            validMoves.Add((Direction.Right, (byte)(gx + 1), gy));
         }
 
         if (validMoves.Count == 0)
@@ -71,9 +87,10 @@ public abstract class BaseAI : IMovementStrategy
     }
 
     /// <summary>
-    /// Helper para detectar si un fantasma está atrapado dentro de la casa.
-    /// Basado en las coordenadas del mapa original.
+    /// Checks if the ghost is currently inside the central spawn area (the ghost house).
     /// </summary>
+    /// <param name="ghost">The ghost to check.</param>
+    /// <returns>True if the ghost is within the house boundaries; otherwise, false.</returns>
     private static bool IsInHouse(Ghost ghost)
     {
         return ghost.Y >= 12 &&
@@ -82,6 +99,14 @@ public abstract class BaseAI : IMovementStrategy
                ghost.X <= 18;
     }
 
+    /// <summary>
+    /// Validates if a target cell can be walked on by a ghost. 
+    /// Enforces the rule that ghosts cannot move down into a GhostGate unless they are in an EatenState returning home.
+    /// </summary>
+    /// <param name="ghost">The ghost attempting to move.</param>
+    /// <param name="cell">The target cell to validate.</param>
+    /// <param name="intendedDirection">The direction the ghost intends to travel to reach the cell.</param>
+    /// <returns>True if the move is legal; otherwise, false.</returns>
     private static bool IsValidMove(Ghost ghost, Cell cell, Direction intendedDirection)
     {
         if (!cell.IsGhostWalkable)
@@ -131,6 +156,12 @@ public abstract class BaseAI : IMovementStrategy
         }
     }
 
+    /// <summary>
+    /// Evaluates if a ghost is trapped in the spawn house and forces its movement towards the exit if so.
+    /// </summary>
+    /// <param name="ghost">The ghost to evaluate.</param>
+    /// <param name="logicalBoard">The current state of the game board.</param>
+    /// <returns>True if the ghost was in the house and its movement was overridden; otherwise, false.</returns>
     protected static bool CheckHouse(Ghost ghost, Cell[,] logicalBoard)
     {
         if (IsInHouse(ghost))

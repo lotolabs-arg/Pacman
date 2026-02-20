@@ -1,7 +1,20 @@
 ﻿namespace Pacman.Models.Board;
 
+/// <summary>
+/// Contains the static configuration for the game's level design.
+/// </summary>
 public static class GameMap
 {
+    /// <summary>
+    /// A text-based representation of the grid where each character corresponds to a specific cell type or entity.
+    /// Used by the BoardFactory to generate the logical object map.
+    /// '#' = Wall
+    /// '.' = Pellet
+    /// 'O' = SuperPellet
+    /// '-' = GhostGate
+    /// 'P' = Player
+    /// 'B/I/K/C' = Ghosts.
+    /// </summary>
     public static string[] Layout = new string[]
     {
         "############################", // 0

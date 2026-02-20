@@ -4,8 +4,8 @@ using Pacman.Models.Enums;
 namespace Pacman.ViewModels;
 
 /// <summary>
-/// Root ViewModel for the application. Manages navigation between Menu and Game views
-/// through state transitions (Menu → Playing → GameOver → Menu).
+/// Root ViewModel for the application window. 
+/// Orchestrates global navigation between views (Menu, Playing) and manages application-wide keyboard state.
 /// </summary>
 public partial class MainWindowViewModel : ObservableObject
 {
@@ -29,7 +29,7 @@ public partial class MainWindowViewModel : ObservableObject
     private GameViewModel? _gameViewModel;
 
     /// <summary>
-    /// Initializes the MainWindowViewModel and creates the initial MenuViewModel.
+    /// Initializes the root view model and sets the default view to the main menu.
     /// </summary>
     public MainWindowViewModel()
     {
@@ -37,6 +37,9 @@ public partial class MainWindowViewModel : ObservableObject
         UpdateCurrentViewModel();
     }
 
+    /// <summary>
+    /// Swaps the currently active user control based on the application's lifecycle state.
+    /// </summary>
     private void UpdateCurrentViewModel()
     {
         CurrentViewModel = CurrentState switch
@@ -49,11 +52,10 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Public method to update keyboard key state.
-    /// Called from MainWindow code-behind when KeyDown/KeyUp events occur.
+    /// Updates observable boolean flags for the visual keyboard overlay and routes input commands to the active game state.
     /// </summary>
-    /// <param name="keyName">The mapped key name (e.g., "W", "SPACE", "ESC")</param>
-    /// <param name="isPressed">True if key is pressed, False if released.</param>
+    /// <param name="keyName">The standardized string representation of the key pressed.</param>
+    /// <param name="isPressed">True if the key is pressed down; false if released.</param>
     public void UpdateKeyState(string keyName, bool isPressed)
     {
         switch (keyName)
@@ -71,45 +73,39 @@ public partial class MainWindowViewModel : ObservableObject
             case "ESC": IsEscPressed = isPressed; break;
         }
 
-        if (isPressed && _gameViewModel != null)
+        if (!isPressed || _gameViewModel == null)
         {
-            if (CurrentState == AppState.GameOver)
+            return;
+        }
+        switch (CurrentState)
+        {
+            case AppState.GameOver when (keyName != "SPACE" && keyName != "ENTER"):
+                return;
+            case AppState.GameOver:
+                _gameViewModel.StopLoop();
+                ReturnToMenu();
+                return;
+            case AppState.Playing when (keyName == "ESC"):
+                _gameViewModel.Context.TogglePause();
+                return;
+            case AppState.Playing when (_gameViewModel.Context.IsPaused):
             {
-                if (keyName == "SPACE" || keyName == "ENTER")
+                if (keyName != "SPACE" && keyName != "ENTER")
                 {
-                    _gameViewModel.StopLoop();
-                    ReturnToMenu();
-                }
-                
-                return; 
-            }
-            
-            if (CurrentState == AppState.Playing)
-            {
-                if (keyName == "ESC")
-                {
-                    _gameViewModel.Context.TogglePause();
                     return;
                 }
-
-                if (_gameViewModel.Context.IsPaused)
-                {
-                    if (keyName == "SPACE" || keyName == "ENTER")
-                    {
-                        _gameViewModel.StopLoop();
-                        ReturnToMenu();
-                    }
-                    return; 
-                }
-
-                _gameViewModel.SetDirectionFromInput(keyName);
+                _gameViewModel.StopLoop();
+                ReturnToMenu();
+                return;
             }
+            case AppState.Playing:
+                _gameViewModel.SetDirectionFromInput(keyName);
+                break;
         }
     }
 
     /// <summary>
-    /// Transitions the application from Menu to Playing state.
-    /// Initializes a new game instance and subscribes to its game over event.
+    /// Initializes a new game instance, wires up the game over event, and transitions the UI to the playing state.
     /// </summary>
     public void StartGame()
     {
@@ -121,21 +117,12 @@ public partial class MainWindowViewModel : ObservableObject
         UpdateCurrentViewModel();
     }
     
-    /// <summary>
-    /// Transitions the application to the GameOver state.
-    /// Triggered by the GameViewModel when win or loss conditions are met.
-    /// </summary>
-    public void EndGame()
+    private void EndGame()
     {
         CurrentState = AppState.GameOver;
     }
-
-    /// <summary>
-    /// Transitions the application back to the Menu state.
-    /// Disposes the GameViewModel and resets navigation.
-    /// Called when the user presses SPACE or ENTER from the Pause or GameOver screens.
-    /// </summary>
-    public void ReturnToMenu()
+    
+    private void ReturnToMenu()
     {
         _gameViewModel = null;
         CurrentState = AppState.Menu;
