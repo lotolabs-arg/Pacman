@@ -11,6 +11,7 @@ using Pacman.Models.Board.Cells.Entities.Ghosts;
 using Pacman.Models.Board.Cells.Food;
 using Pacman.Models.Core;
 using Pacman.Models.Enums;
+using Pacman.Services;
 using Pacman.Strategies.GhostsStates;
 
 namespace Pacman.ViewModels;
@@ -21,6 +22,12 @@ namespace Pacman.ViewModels;
 /// </summary>
 public partial class GameViewModel : ObservableObject
 {
+    [ObservableProperty]
+    private bool _isGameOverOverlayVisible;
+
+    [ObservableProperty]
+    private GameOverViewModel? _gameOverOverlay;
+    
     [ObservableProperty] 
     private ObservableCollection<GridItemViewModel> _boardItems;
     
@@ -32,7 +39,9 @@ public partial class GameViewModel : ObservableObject
     private GridItemViewModel? _playerVisual;
     private int _pacmanAnimationFrame = 1;
     private bool _pacmanAnimationForward = true;
-
+    
+    private readonly AudioService _audioService = new();
+    
     /// <summary>
     /// The core logical engine instance this ViewModel observes and renders.
     /// </summary>
@@ -62,6 +71,9 @@ public partial class GameViewModel : ObservableObject
     /// <summary>
     /// Initializes the rendering engine, subscribes to logical game events, and starts the visual update loop.
     /// </summary>
+    /// <summary>
+    /// Initializes the rendering engine, subscribes to logical game events, and starts the visual update loop.
+    /// </summary>
     public GameViewModel()
     {
         Context = new GameContext();
@@ -70,8 +82,32 @@ public partial class GameViewModel : ObservableObject
         InitializeVisuals();
 
         Context.OnFoodConsumed += HandleVisualFoodConsumed;
+        Context.OnFoodConsumed += HandleAudioOnFoodConsumed;
+        Context.OnCellSpawned += HandleVisualCellSpawned;
         Context.OnEntitiesReset += SyncEntitiesVisuals;
-        Context.OnGameOver += () => StopLoop();
+        
+        Context.OnGameOver += () => 
+        {
+            StopLoop();
+            _audioService.StopAll();
+            
+            _audioService.PlaySfx("in-game", "death-0.wav"); 
+            
+            GameOverOverlay = new GameOverViewModel(Context.Score);
+            GameOverOverlay.OnScoreSaved += HandleScoreSaved;
+            IsGameOverOverlayVisible = true;
+        };
+
+        Context.Playerr!.OnDied += () =>
+        {
+            _audioService.StopAll();
+            _audioService.PlaySfx("in-game", "death-1.wav");
+        };
+
+        Context.OnGhostEaten += () => 
+        {
+            _audioService.PlaySfx("in-game", "eat-ghost.wav"); 
+        };
 
         _gameLoopTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _gameLoopTimer.Tick += GameLoopTick;
@@ -148,6 +184,66 @@ public partial class GameViewModel : ObservableObject
             BoardItems.Remove(foodVisual);
         }
     }
+    
+    /// <summary>
+    /// Hides the Game Over overlay after the score is successfully saved.
+    /// Leaves the player on the game screen so they can manually use the in-game menu to exit.
+    /// </summary>
+    private void HandleScoreSaved()
+    {
+        IsGameOverOverlayVisible = false;
+
+        if (GameOverOverlay is null)
+        {
+            return;
+        }
+        GameOverOverlay.OnScoreSaved -= HandleScoreSaved;
+        GameOverOverlay = null;
+    }
+    
+    /// <summary>
+    /// Generates a visual sprite for a newly spawned cell triggered by the logical context (Fruits or respawned food).
+    /// </summary>
+    /// <param name="cell">The logical cell instance spawned.</param>
+    /// <param name="x">The grid X coordinate.</param>
+    /// <param name="y">The grid Y coordinate.</param>
+    private void HandleVisualCellSpawned(Cell cell, byte x, byte y)
+    {
+        Bitmap? sprite = GetSpriteForCell(cell);
+        byte zIndex = (byte) GetZIndexForCell(cell);
+
+        GridItemViewModel item = new GridItemViewModel(
+            (short) (x * TileSize), (short) (y * TileSize), TileSize, TileSize, sprite, zIndex);
+
+        BoardItems.Add(item);
+    }
+
+    /// <summary>
+    /// Handles audio feedback based on the type of food consumed and current game score.
+    /// </summary>
+    private void HandleAudioOnFoodConsumed(Food food, byte x, byte y)
+    {
+        switch (food)
+        {
+            case Pellet:
+                _audioService.PlayRandomPelletSound(); 
+                break;
+            case SuperPellet:
+                _audioService.PlaySfx("in-game", "eat-superpellet.wav");
+                break;
+            case Cherry:
+                uint scoreMod = Context.Score % 10000;
+                string cherryFile = (scoreMod >= 7000 && scoreMod <= 9000) ? "eat-fruit-extra.wav" : "eat-fruit.wav";
+                _audioService.PlaySfx("in-game", cherryFile);
+                break;
+            case Apple:
+                uint miles = Context.Score / 1000;
+                uint centenas = Context.Score % 1000;
+                bool isSuper = miles > 0 && miles % 3 == 0 && centenas >= 300 && centenas <= 700;
+                _audioService.PlaySfx("in-game", isSuper ? "eat-fruit-extra.wav" : "eat-fruit.wav");
+                break;
+        }
+    }
 
     /// <summary>
     /// Alternates the player's sprite frames to create a chomping animation based on current direction.
@@ -196,7 +292,8 @@ public partial class GameViewModel : ObservableObject
             SuperPellet => Helpers.ImageHelper.LoadFromAssets("other/super-pellet.png"),
             Player => Helpers.ImageHelper.LoadFromAssets("pacman-right/1.png"),
             Ghost g => Helpers.ImageHelper.LoadFromAssets($"ghosts/{g.Name.ToLower()}/{g.Name.ToLower()}-right.png"),
-            
+            Apple => Helpers.ImageHelper.LoadFromAssets("other/apple.png"),
+            Cherry => Helpers.ImageHelper.LoadFromAssets("other/cherry.png"),
             _ => null
         };
     }
@@ -209,6 +306,8 @@ public partial class GameViewModel : ObservableObject
             Ghost => 2, 
             SuperPellet => 1, 
             Pellet => 1, 
+            Apple => 1,
+            Cherry => 1,
             _ => 0
         };
     }
