@@ -1,35 +1,46 @@
 ﻿using System;
+using System.Collections.Generic;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
 namespace Pacman.Helpers;
 
 /// <summary>
-/// Utility class for loading embedded images (AvaloniaResources) 
-/// and converting them into renderable Bitmaps for the UI.
+/// Optimized utility class for loading and caching image assets.
+/// Ensures images are loaded into RAM only once and reused to improve rendering performance.
 /// </summary>
 public static class ImageHelper
 {
+    private static readonly Dictionary<string, Bitmap> _cache = new();
+
     /// <summary>
-    /// Loads an image from the Assets folder.
+    /// Retrieves a bitmap image from the asset folder. 
+    /// If the image has been requested previously, it returns the cached instance instead of accessing the disk.
     /// </summary>
-    /// <param name="assetPath">The relative path inside the Assets folder (e.g., "pacman-right/1.png").</param>
-    /// <returns>An Avalonia Bitmap ready to be displayed in the view.</returns>
-    /// <exception cref="Exception">Thrown when the asset cannot be found or the stream cannot be read.</exception>
+    /// <param name="assetPath">The relative path to the image asset (e.g., "ghosts/blinky/blinky-down.png").</param>
+    /// <returns>The loaded or cached <see cref="Bitmap"/>.</returns>
+    /// <exception cref="Exception">Thrown if the asset cannot be found or loaded.</exception>
     public static Bitmap LoadFromAssets(string assetPath)
     {
+        if (_cache.TryGetValue(assetPath, out var cachedBitmap))
+        {
+            return cachedBitmap;
+        }
+
         var uri = new Uri($"avares://Pacman/Assets/{assetPath}");
         
         try
         {
             using var stream = AssetLoader.Open(uri);
-            return new Bitmap(stream);
+            var bitmap = new Bitmap(stream);
+
+            _cache[assetPath] = bitmap;
+            
+            return bitmap;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Could not load asset: {uri}. Please check the file name and path.");
-            Console.WriteLine($"Details: {ex.Message}");
-            
+            Console.WriteLine($"[ERROR] Could not load asset: {uri}. Details: {ex.Message}");
             throw; 
         }
     }

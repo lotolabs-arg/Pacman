@@ -3,8 +3,13 @@ using System.Collections.Generic;
 
 namespace Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 
+/// <summary>
+/// Implements distance-based AI. 
+/// Clyde acts like Blinky when far away, but retreats to the bottom-left corner of the map if he gets too close to the player.
+/// </summary>
 public class ClydeMovementAI : BaseAI
 {
+    /// <inheritdoc/>
     public override void Move(Ghost ghost, Cell[,] logicalBoard, Player targetPlayer, List<Ghost> allGhosts)
     {
         if (CheckHouse(ghost, logicalBoard))
@@ -14,7 +19,7 @@ public class ClydeMovementAI : BaseAI
         
         double distToPacman = Math.Sqrt(Math.Pow(ghost.X - targetPlayer.X, 2) + Math.Pow(ghost.Y - targetPlayer.Y, 2));
 
-        int targetX, targetY;
+        byte targetX, targetY;
 
         if (distToPacman > 8)
         {
@@ -24,7 +29,7 @@ public class ClydeMovementAI : BaseAI
         else
         {
             targetX = 0;
-            targetY = logicalBoard.GetLength(0) - 1;
+            targetY = (byte)(logicalBoard.GetLength(0) - 1);
         }
 
         ExecuteMovement(ghost, logicalBoard, targetX, targetY);

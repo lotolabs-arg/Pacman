@@ -1,7 +1,7 @@
 ﻿namespace Pacman.Models.Enums;
 
 /// <summary>
-/// Represents the menu item indices for navigation.
+/// Represents the selectable options within the main menu interface for keyboard navigation.
 /// </summary>
 public enum MenuIndex
 {

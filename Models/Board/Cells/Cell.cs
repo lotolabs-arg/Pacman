@@ -3,27 +3,44 @@
 namespace Pacman.Models.Board.Cells;
 
 /// <summary>
-/// Represents the base data model for any coordinate on the game board.
+/// Represents the foundational building block of the game grid. 
+/// Defines spatial coordinates and basic collision rules for entities.
 /// </summary>
 public abstract partial class Cell : ObservableObject
 {
     [ObservableProperty]
-    private int _x;
+    private byte _x;
 
     [ObservableProperty]
-    private int _y;
-
-    [ObservableProperty]
+    private byte _y;
+    
     private bool _isPacmanWalkable;
     
-    [ObservableProperty]
     private bool _isGhostWalkable;
 
-    protected Cell(int x, int y, bool isPacmanWalkable, bool isGhostWalkable)
+    /// <summary>
+    /// Indicates whether the player (Pac-Man) can pass through this cell.
+    /// </summary>
+    public bool IsPacmanWalkable
     {
-        this.X = x;
-        this.Y = y;
-        this.IsPacmanWalkable = isPacmanWalkable;
-        this.IsGhostWalkable = isGhostWalkable;
+        get => _isPacmanWalkable;
+        private set => _isPacmanWalkable = value;
+    }
+
+    /// <summary>
+    /// Indicates whether a ghost can pass through this cell.
+    /// </summary>
+    public bool IsGhostWalkable
+    {
+        get => _isGhostWalkable;
+        private set => _isGhostWalkable = value;
+    }
+    
+    protected Cell(byte x, byte y, bool isPacmanWalkable, bool isGhostWalkable)
+    {
+        X = x;
+        Y = y;
+        IsPacmanWalkable = isPacmanWalkable;
+        IsGhostWalkable = isGhostWalkable;
     }
 }

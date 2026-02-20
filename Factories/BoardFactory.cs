@@ -3,7 +3,6 @@ using Pacman.Models.Board.Cells.Entities;
 using Pacman.Models.Board.Cells.Entities.Ghosts;
 using Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 using Pacman.Models.Board.Cells.Food;
-using Pacman.Strategies;
 
 namespace Pacman.Factories;
 
@@ -17,16 +16,16 @@ public static class BoardFactory
     /// Unrecognized characters are defaulted to Empty cells.
     /// </summary>
     /// <param name="mapLayout">An array of strings where each character represents a specific cell type.</param>
-    /// <returns>A populated 2D array of Cell objects.</returns>
+    /// <returns>A populated 2D array of Cell objects representing the initial game state.</returns>
     public static Cell[,] CreateBoard(string[] mapLayout)
     {
-        int rows = mapLayout.Length;
-        int cols = mapLayout[0].Length;
+        byte rows = (byte) mapLayout.Length;
+        byte cols = (byte) mapLayout[0].Length;
         Cell[,] board = new Cell[rows, cols];
 
-        for (int y = 0; y < rows; y++)
+        for (byte y = 0; y < rows; y++)
         {
-            for (int x = 0; x < cols; x++)
+            for (byte x = 0; x < cols; x++)
             {
                 char character = x < mapLayout[y].Length ? mapLayout[y][x] : ' ';
                 

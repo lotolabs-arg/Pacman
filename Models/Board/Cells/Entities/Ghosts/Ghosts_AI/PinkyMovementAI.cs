@@ -3,8 +3,13 @@ using Pacman.Models.Enums;
 
 namespace Pacman.Models.Board.Cells.Entities.Ghosts.Ghosts_AI;
 
+/// <summary>
+/// Implements predictive ambush AI. 
+/// Pinky targets the tile exactly four spaces ahead of the player's current direction to cut off their path.
+/// </summary>
 public class PinkyMovementAI : BaseAI
 {
+    /// <inheritdoc/>
     public override void Move(Ghost ghost, Cell[,] logicalBoard, Player targetPlayer, List<Ghost> allGhosts)
     {
         if (CheckHouse(ghost, logicalBoard))
@@ -12,8 +17,8 @@ public class PinkyMovementAI : BaseAI
             return;
         } 
 
-        int targetX = targetPlayer.X;
-        int targetY = targetPlayer.Y;
+        byte targetX = targetPlayer.X;
+        byte targetY = targetPlayer.Y;
 
         switch (targetPlayer.CurrentDirection)
         {

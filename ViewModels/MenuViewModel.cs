@@ -8,8 +8,8 @@ using Pacman.Models.Enums;
 namespace Pacman.ViewModels;
 
 /// <summary>
-/// Manages the state and logic of the main menu screen.
-/// Handles animations (blinking text, pulsing color) and user commands (Start, Settings, Exit).
+/// Manages the state, commands, and logic of the main menu interface.
+/// Includes dispatcher timers to drive UI animations independent of the core game loop.
 /// </summary>
 public partial class MenuViewModel : ObservableObject
 {
@@ -23,18 +23,29 @@ public partial class MenuViewModel : ObservableObject
 
     [ObservableProperty] private IBrush _messageColor = Brushes.Yellow;
 
-    [ObservableProperty] private double _messageScale = 1.0;
+    [ObservableProperty] private float _messageScale = 1.0f;
 
     [ObservableProperty] private MenuIndex _selectedMenuIndex = MenuIndex.Start;
 
-    private bool _isColorLatched = false;
-    private bool _isTextToggled = false;
+    private bool _isColorLatched;
+    private bool _isTextToggled;
+
+    private bool IsColorLatched
+    {
+        get => _isColorLatched;
+        set => _isColorLatched = value;
+    }
+
+    private bool IsTextToggled
+    {
+        get => _isTextToggled;
+        set => _isTextToggled = value;
+    }
 
     /// <summary>
-    /// Initializes the MenuViewModel with animation timers.
-    /// Starts both text and pulse timers immediately.
+    /// Initializes the MenuViewModel, wiring it to the main window controller and starting background UI animations.
     /// </summary>
-    /// <param name="mainWindowViewModel">Reference to root ViewModel for navigation.</param>
+    /// <param name="mainWindowViewModel">Reference to the root ViewModel for executing global navigation commands.</param>
     public MenuViewModel(MainWindowViewModel mainWindowViewModel)
     {
         _mainWindowViewModel = mainWindowViewModel;
@@ -54,30 +65,29 @@ public partial class MenuViewModel : ObservableObject
         _pulseTimer.Start();
     }
 
+    /// <summary>
+    /// Toggles the start button text to create a retro arcade blinking effect.
+    /// </summary>
     private void OnTextAnimationTick(object? sender, EventArgs e)
     {
-        _isTextToggled = !_isTextToggled;
-        StartButtonText = _isTextToggled ? "START GAME" : "INSERT COIN";
+        IsTextToggled = !IsTextToggled;
+        StartButtonText = IsTextToggled ? "START GAME" : "INSERT COIN";
     }
 
     /// <summary>
-    /// Updates the START button color (yellow ↔ red) and scale (1.0 ↔ 1.1).
-    /// Called by _pulseTimer every 400ms.
-    /// Private because it's only called internally.
+    /// Alternates the scale and color properties to create a pulsing heartbeat effect on the UI.
     /// </summary>
     private void OnPulseTick(object? sender, EventArgs e)
     {
-        _isColorLatched = !_isColorLatched;
-        MessageColor = _isColorLatched ? Brushes.Red : Brushes.Yellow;
-        MessageScale = _isColorLatched ? 1.1 : 1.0;
+        IsColorLatched = !IsColorLatched;
+        MessageColor = IsColorLatched ? Brushes.Red : Brushes.Yellow;
+        MessageScale = IsColorLatched ? 1.1f : 1.0f;
     }
 
     /// <summary>
-    /// Handles menu navigation via keyboard input.
-    /// Up/W moves selection up, Down/S moves selection down, ESC selects Exit.
-    /// Called from MenuView code-behind when arrow keys are pressed.
+    /// Processes directional input to update the selected menu index.
     /// </summary>
-    /// <param name="key">The key name to process (e.g., "UP", "DOWN", "ESC")</param>
+    /// <param name="key">The standardized string representation of the pressed key.</param>
     public void HandleMenuNavigation(string key)
     {
         switch (key)
@@ -108,8 +118,7 @@ public partial class MenuViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Executes the action associated with the currently selected menu item.
-    /// Private because it's only called from HandleMenuNavigation.
+    /// Triggers the command associated with the currently highlighted menu option.
     /// </summary>
     private void ExecuteSelectedMenuItem()
     {
@@ -131,8 +140,7 @@ public partial class MenuViewModel : ObservableObject
 
 
     /// <summary>
-    /// Command executed when user presses START GAME.
-    /// Stops all animations and transitions to the Playing state.
+    /// Halts menu animations and instructs the main window controller to transition into the gameplay state.
     /// </summary>
     [RelayCommand]
     private void StartGame()
@@ -142,13 +150,19 @@ public partial class MenuViewModel : ObservableObject
         _mainWindowViewModel.StartGame();
     }
 
+    /// <summary>
+    /// Placeholder command for a future settings menu interface.
+    /// </summary>
     [RelayCommand]
-    private void Settings()
+    private static void Settings()
     {
     }
 
+    /// <summary>
+    /// Terminates the application instance.
+    /// </summary>
     [RelayCommand]
-    private void ExitGame()
+    private static void ExitGame()
     {
         Environment.Exit(0);
     }

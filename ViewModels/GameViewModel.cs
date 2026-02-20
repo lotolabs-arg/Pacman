@@ -16,24 +16,52 @@ using Pacman.Strategies.GhostsStates;
 namespace Pacman.ViewModels;
 
 /// <summary>
-/// Visual projection of the GameContext. 
-/// Responsible ONLY for rendering the board items and animation frames.
+/// Visual projection of the <see cref="GameContext"/>. 
+/// Responsible strictly for rendering board items, handling the UI game loop, and managing animation frames.
 /// </summary>
 public partial class GameViewModel : ObservableObject
 {
-    public GameContext Context { get; }
-
     [ObservableProperty] 
     private ObservableCollection<GridItemViewModel> _boardItems;
     
-    private GridItemViewModel? _playerVisual;
     private readonly Dictionary<Ghost, GridItemViewModel> _ghostVisuals = new();
     private readonly DispatcherTimer _gameLoopTimer;
-
+    private const int TileSize = 16;
+    
+    private GameContext _context;
+    private GridItemViewModel? _playerVisual;
     private int _pacmanAnimationFrame = 1;
     private bool _pacmanAnimationForward = true;
-    private const int TileSize = 16;
 
+    /// <summary>
+    /// The core logical engine instance this ViewModel observes and renders.
+    /// </summary>
+    public GameContext Context
+    {
+        get => _context;
+        private set => _context = value;
+    }
+
+    private GridItemViewModel? PlayerVisual {
+        get => _playerVisual;
+        set => _playerVisual = value;
+    }
+
+    private int PacmanAnimationFrame
+    {
+        get => _pacmanAnimationFrame;
+        set => _pacmanAnimationFrame = value;
+    }
+
+    private bool PacmanAnimationForward
+    {
+        get => _pacmanAnimationForward;
+        set => _pacmanAnimationForward = value;
+    }
+
+    /// <summary>
+    /// Initializes the rendering engine, subscribes to logical game events, and starts the visual update loop.
+    /// </summary>
     public GameViewModel()
     {
         Context = new GameContext();
@@ -50,28 +78,38 @@ public partial class GameViewModel : ObservableObject
         _gameLoopTimer.Start();
     }
 
-    public void StopLoop() => _gameLoopTimer.Stop();
+    /// <summary>
+    /// Halts the visual rendering loop. Usually called upon game over or pausing.
+    /// </summary>
+    public void StopLoop()
+    {
+        _gameLoopTimer.Stop();
+    }
 
+    /// <summary>
+    /// Generates the initial visual representation of the logical board.
+    /// Maps each logical cell and entity to a <see cref="GridItemViewModel"/>.
+    /// </summary>
     private void InitializeVisuals()
     {
         var logicalBoard = Context.LogicalBoard;
-        int rows = logicalBoard.GetLength(0);
-        int cols = logicalBoard.GetLength(1);
+        byte rows = (byte) logicalBoard.GetLength(0);
+        byte cols = (byte) logicalBoard.GetLength(1);
 
-        for (int y = 0; y < rows; y++)
+        for (byte y = 0; y < rows; y++)
         {
-            for (int x = 0; x < cols; x++)
+            for (byte x = 0; x < cols; x++)
             {
                 Cell cell = logicalBoard[y, x];
                 Bitmap? sprite = GetSpriteForCell(cell);
-                int zIndex = GetZIndexForCell(cell);
+                byte zIndex = (byte) GetZIndexForCell(cell);
 
                 GridItemViewModel item = new GridItemViewModel(
-                    x * TileSize, y * TileSize, TileSize, TileSize, sprite, zIndex);
+                    (short) (x * TileSize), (short) (y * TileSize), TileSize, TileSize, sprite, zIndex);
 
                 if (cell is Player)
                 {
-                    _playerVisual = item;
+                    PlayerVisual = item;
                 }
                 else if (cell is Ghost ghostIn)
                 {
@@ -83,6 +121,9 @@ public partial class GameViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Advances both the logical game state and synchronizes the visual UI components on each timer tick.
+    /// </summary>
     private void GameLoopTick(object? sender, EventArgs e)
     {
         Context.Update(); 
@@ -91,7 +132,13 @@ public partial class GameViewModel : ObservableObject
         UpdatePlayerSprite(); 
     }
 
-    private void HandleVisualFoodConsumed(Food food, int x, int y)
+    /// <summary>
+    /// Locates and removes the visual sprite of a consumed food item from the UI canvas.
+    /// </summary>
+    /// <param name="food">The logical food instance consumed.</param>
+    /// <param name="x">The grid X coordinate.</param>
+    /// <param name="y">The grid Y coordinate.</param>
+    private void HandleVisualFoodConsumed(Food food, byte x, byte y)
     {
         var foodVisual = BoardItems.FirstOrDefault(item => 
             item.X == x * TileSize && item.Y == y * TileSize && item.ZIndex == 1); 
@@ -102,9 +149,12 @@ public partial class GameViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Alternates the player's sprite frames to create a chomping animation based on current direction.
+    /// </summary>
     private void UpdatePlayerSprite()
     {
-        if (_playerVisual == null || Context.Playerr == null)
+        if (PlayerVisual == null || Context.Playerr == null)
         {
             return;
         }
@@ -118,24 +168,24 @@ public partial class GameViewModel : ObservableObject
             _ => "pacman-right"
         };
 
-        if (_pacmanAnimationForward)
+        if (PacmanAnimationForward)
         {
-            _pacmanAnimationFrame++;
-            if (_pacmanAnimationFrame >= 3)
+            PacmanAnimationFrame++;
+            if (PacmanAnimationFrame >= 3)
             {
-                _pacmanAnimationForward = false;
+                PacmanAnimationForward = false;
             }
         }
         else
         {
-            _pacmanAnimationFrame--;
-            if (_pacmanAnimationFrame <= 1)
+            PacmanAnimationFrame--;
+            if (PacmanAnimationFrame <= 1)
             {
-                _pacmanAnimationForward = true;
+                PacmanAnimationForward = true;
             }
         }
 
-        _playerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets($"{folder}/{_pacmanAnimationFrame}.png");
+        PlayerVisual.Sprite = Helpers.ImageHelper.LoadFromAssets($"{folder}/{PacmanAnimationFrame}.png");
     }
 
     private Bitmap? GetSpriteForCell(Cell cell)
@@ -164,8 +214,9 @@ public partial class GameViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Enruta el teclado de la vista directo al motor.
+    /// Routes standard keyboard input strings directly into the logical player's movement buffer.
     /// </summary>
+    /// <param name="keyName">The mapped key string (e.g., "UP", "W").</param>
     public void SetDirectionFromInput(string keyName)
     {
         if (Context.Playerr == null)
@@ -184,53 +235,59 @@ public partial class GameViewModel : ObservableObject
         Context.Playerr.SetNextDirection(dir);
     }
     
+    /// <summary>
+    /// Translates logical grid coordinates of moving entities (Player, Ghosts) into pixel coordinates on the UI canvas.
+    /// Also updates ghost sprites based on their current logical state (e.g., Frightened, Eaten).
+    /// </summary>
     private void SyncEntitiesVisuals()
     {
-        if (_playerVisual != null && Context.Playerr != null)
+        if (PlayerVisual != null && Context.Playerr != null)
         {
-            _playerVisual.X = Context.Playerr.X * TileSize;
-            _playerVisual.Y = Context.Playerr.Y * TileSize;
+            PlayerVisual.X = (short)(Context.Playerr.X * TileSize);
+            PlayerVisual.Y = (short)(Context.Playerr.Y * TileSize);
         }
 
         foreach (var ghost in Context.Ghosts)
         {
-            if (_ghostVisuals.TryGetValue(ghost, out var visual))
+            if (!_ghostVisuals.TryGetValue(ghost, out var visual))
             {
-                visual.X = ghost.X * TileSize;
-                visual.Y = ghost.Y * TileSize;
+                continue;
+            }
+            visual.X = (short)(ghost.X * TileSize);
+            visual.Y = (short)(ghost.Y * TileSize);
 
-                string spritePath = "";
+            string spritePath = "";
 
-                if (ghost.State is FrightenedState)
+            if (ghost.State is FrightenedState)
+            {
+                spritePath = "ghosts/blue_ghost.png";
+            }
+            else if (ghost.State is EatenState)
+            {
+                string dirString = ghost.CurrentDirection switch
                 {
-                    spritePath = "ghosts/blue_ghost.png";
-                }
-                else if (ghost.State is EatenState)
+                    Direction.Up => "up",
+                    Direction.Down => "down",
+                    Direction.Left => "left",
+                    Direction.Right => "right",
+                    _ => "right"
+                };
+                spritePath = $"ghosts/eyes/eyes-{dirString}.png";
+            }
+            else
+            {
+                string dirString = ghost.CurrentDirection switch
                 {
-                    string dirString = ghost.CurrentDirection switch
-                    {
-                        Direction.Up => "up",
-                        Direction.Down => "down",
-                        Direction.Left => "left",
-                        Direction.Right => "right",
-                        _ => "right"
-                    };
-                    spritePath = $"ghosts/eyes/eyes-{dirString}.png";
-                }
-                else
-                {
-                    string dirString = ghost.CurrentDirection switch
-                    {
-                        Direction.Up => "up",
-                        Direction.Down => "down",
-                        Direction.Left => "left",
-                        Direction.Right => "right",
-                        _ => "right"
-                    };
-                    spritePath = $"ghosts/{ghost.Name.ToLower()}/{ghost.Name.ToLower()}-{dirString}.png";
-                }
+                    Direction.Up => "up",
+                    Direction.Down => "down",
+                    Direction.Left => "left",
+                    Direction.Right => "right",
+                    _ => "right"
+                };
+                spritePath = $"ghosts/{ghost.Name.ToLower()}/{ghost.Name.ToLower()}-{dirString}.png";
+            }
 
-                visual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);            }
+            visual.Sprite = Helpers.ImageHelper.LoadFromAssets(spritePath);
         }
     }
 }
