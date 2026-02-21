@@ -1,5 +1,7 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Pacman.Models.Enums;
+using Pacman.Services;
+using Pacman.Services.Audio.States;
 
 namespace Pacman.ViewModels;
 
@@ -12,6 +14,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private AppState _currentState = AppState.Menu;
 
     [ObservableProperty] private object? _currentViewModel;
+    [ObservableProperty] private SettingsViewModel? _settingsViewModel;
 
     [ObservableProperty] private bool _isWPressed;
     [ObservableProperty] private bool _isAPressed;
@@ -24,16 +27,30 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private bool _isSpacePressed;
     [ObservableProperty] private bool _isEnterPressed;
     [ObservableProperty] private bool _isEscPressed;
+    [ObservableProperty] private bool _isMPressed;
 
     private MenuViewModel? _menuViewModel;
     private GameViewModel? _gameViewModel;
+    private readonly AudioService _audioService = new();
+
+    private MenuViewModel? MenuViewModel
+    {
+        get => _menuViewModel;
+        set => _menuViewModel = value;
+    }
+
+    private GameViewModel? GameViewModel
+    {
+        get => _gameViewModel;
+        set => _gameViewModel = value;
+    }
 
     /// <summary>
     /// Initializes the root view model and sets the default view to the main menu.
     /// </summary>
     public MainWindowViewModel()
     {
-        _menuViewModel = new MenuViewModel(this);
+        MenuViewModel = new MenuViewModel(this);
         UpdateCurrentViewModel();
     }
 
@@ -44,13 +61,14 @@ public partial class MainWindowViewModel : ObservableObject
     {
         CurrentViewModel = CurrentState switch
         {
-            AppState.Menu => _menuViewModel,
-            AppState.Playing => _gameViewModel,
-            AppState.GameOver => _gameViewModel,
-            _ => _menuViewModel
+            AppState.Menu => MenuViewModel,
+            AppState.Playing => GameViewModel,
+            AppState.GameOver => GameViewModel,
+            AppState.Settings => SettingsViewModel,
+            _ => MenuViewModel
         };
     }
-
+    
     /// <summary>
     /// Updates observable boolean flags for the visual keyboard overlay and routes input commands to the active game state.
     /// </summary>
@@ -71,35 +89,40 @@ public partial class MainWindowViewModel : ObservableObject
             case "SPACE": IsSpacePressed = isPressed; break;
             case "ENTER": IsEnterPressed = isPressed; break;
             case "ESC": IsEscPressed = isPressed; break;
+            case "M" : IsMPressed = isPressed; break;
         }
 
-        if (!isPressed || _gameViewModel == null)
+        if (!isPressed || (GameViewModel is null))
         {
             return;
         }
+        
         switch (CurrentState)
         {
             case AppState.GameOver when (keyName != "SPACE" && keyName != "ENTER"):
                 return;
             case AppState.GameOver:
-                _gameViewModel.StopLoop();
+                GameViewModel!.StopLoop();
                 ReturnToMenu();
                 return;
+                
             case AppState.Playing when (keyName == "ESC"):
-                _gameViewModel.Context.TogglePause();
+                GameViewModel!.Context.TogglePause();
                 return;
-            case AppState.Playing when (_gameViewModel.Context.IsPaused):
+                
+            case AppState.Playing when (GameViewModel!.Context.IsPaused):
             {
                 if (keyName != "SPACE" && keyName != "ENTER")
                 {
                     return;
                 }
-                _gameViewModel.StopLoop();
+                GameViewModel.StopLoop();
                 ReturnToMenu();
                 return;
             }
+            
             case AppState.Playing:
-                _gameViewModel.SetDirectionFromInput(keyName);
+                GameViewModel!.SetDirectionFromInput(keyName);
                 break;
         }
     }
@@ -109,9 +132,9 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public void StartGame()
     {
-        _gameViewModel = new GameViewModel();
+        GameViewModel = new GameViewModel();
         
-        _gameViewModel.Context.OnGameOver += EndGame;
+        GameViewModel.Context.OnGameOver += EndGame;
         
         CurrentState = AppState.Playing;
         UpdateCurrentViewModel();
@@ -122,9 +145,44 @@ public partial class MainWindowViewModel : ObservableObject
         CurrentState = AppState.GameOver;
     }
     
+    /// <summary>
+    /// Instantiates the configuration interface, subscribes to its exit event, 
+    /// and transitions the application state to Settings.
+    /// </summary>
+    public void OpenSettings()
+    {
+        SettingsViewModel = new SettingsViewModel();
+        SettingsViewModel?.OnBackRequested += ReturnToMenuFromSettings;
+        
+        CurrentState = AppState.Settings;
+        UpdateCurrentViewModel();
+    }
+
+    /// <summary>
+    /// Destroys the active gameplay instance, resets the application state to the main menu,
+    /// and restarts background music by transitioning the audio context to the menu state.
+    /// </summary>
     private void ReturnToMenu()
     {
-        _gameViewModel = null;
+        GameViewModel = null;
+        CurrentState = AppState.Menu;
+        UpdateCurrentViewModel();
+        
+        _audioService.StopAll();
+        _audioService.Context.TransitionTo(new MenuAudioState());
+    }
+    
+    /// <summary>
+    /// Destroys the settings instance and transitions the application state back to the main menu.
+    /// </summary>
+    private void ReturnToMenuFromSettings()
+    {
+        if (SettingsViewModel is null)
+        {
+            SettingsViewModel?.OnBackRequested -= ReturnToMenuFromSettings;
+            SettingsViewModel = null;
+        }
+        
         CurrentState = AppState.Menu;
         UpdateCurrentViewModel();
     }

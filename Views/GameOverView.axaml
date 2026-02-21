@@ -4,6 +4,19 @@
              x:Class="Pacman.Views.GameOverView"
              x:DataType="vm:GameOverViewModel">
     
+    <UserControl.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+    </UserControl.Styles>
+    
     <Panel Background="#CC000000">
         
         <Border Background="Black" BorderBrush="Yellow" BorderThickness="4"
@@ -16,8 +29,13 @@
                 <TextBlock Text="{Binding FinalScore, StringFormat='FINAL SCORE: {0}'}" 
                            Foreground="White" FontSize="24" HorizontalAlignment="Center"/>
 
-                <TextBlock Text="ENTER YOUR INITIALS:" 
-                           Foreground="Yellow" FontSize="18" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+                <Grid RowDefinitions="Auto, Auto">
+                    <TextBlock Grid.Row="0" Text="ENTER YOUR INITIALS:" 
+                               Foreground="Yellow" FontSize="18" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+                
+                    <TextBlock Grid.Row="1" Text="or keep empty to avoid" 
+                               Foreground="White" FontSize="10" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+                </Grid>
                 
                 <TextBox Text="{Binding Pseudonym, Mode=TwoWay}" 
                          MaxLength="5" 

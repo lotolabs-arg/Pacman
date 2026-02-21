@@ -18,5 +18,12 @@ public enum AppState
     /// <summary>
     /// The game has concluded (either by winning or losing) and is displaying the results screen.
     /// </summary>
-    GameOver
+    GameOver,
+    
+    
+
+    /// <summary>
+    /// The application is displaying the setting screen.
+    /// </summary>
+    Settings
 }

@@ -1,0 +1,106 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pacman.ViewModels"
+             x:Class="Pacman.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             Focusable="True">
+
+    <UserControl.Styles>
+
+        <Style Selector="Button">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#FFFF00" />
+            <Setter Property="BorderBrush" Value="#FFFF00" />
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontFamily" Value="Courier New" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Width" Value="50" />
+            <Setter Property="Height" Value="40" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel Background="Black">
+        
+        <Grid Width="924" Height="520"
+              HorizontalAlignment="Center" VerticalAlignment="Center" 
+              RowDefinitions="*, *, *, *" RowSpacing="50"
+              Margin="70">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto, *" ColumnSpacing="5" RowSpacing="5"  VerticalAlignment="Center">
+                <Grid Grid.Column="0" ColumnDefinitions="*, *, *, *" RowDefinitions="*, *" ColumnSpacing="5"
+                      RowSpacing="5"  VerticalAlignment="Center">
+                    <Button Grid.Column="0" Grid.Row="0" Content="W" FontSize="20" FontWeight="Black" />
+
+                    <Button Grid.Column="1" Grid.Row="0" Content="A" FontSize="20" FontWeight="Black" />
+
+                    <Button Grid.Column="2" Grid.Row="0" Content="S" FontSize="20" FontWeight="Black" />
+
+                    <Button Grid.Column="3" Grid.Row="0" Content="D" FontSize="20" FontWeight="Black" />
+
+                    <Button Grid.Column="0" Grid.Row="1" Content="↑" FontSize="20" FontWeight="ExtraBlack" />
+
+                    <Button Grid.Column="2" Grid.Row="1" Content="↓" FontSize="20" FontWeight="ExtraBlack" />
+
+                    <Button Grid.Column="1" Grid.Row="1" Content="←" FontSize="20" FontWeight="ExtraBlack" />
+
+                    <Button Grid.Column="3" Grid.Row="1" Content="→" FontSize="20" FontWeight="ExtraBlack" />
+                </Grid>
+
+                <TextBlock Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center" Text="SETTINGS &amp; CONTROLS"
+                           Foreground="White"
+                           FontSize="40"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
+                           FontFamily="Courier New" />
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="5" RowSpacing="5"  VerticalAlignment="Center">
+                <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto" ColumnSpacing="5" RowSpacing="5">
+                    <Button Grid.Column="0" Content="SPACE" Width="80" FontWeight="Black" Padding="12,0" />
+
+                    <Button Grid.Column="1" Content="ENTER" Width="80" FontWeight="Black" Padding="12,0" />
+                </Grid>
+
+                <TextBlock Grid.Column="1" Text="Interact"
+                           Foreground="White"
+                           FontSize="40"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           FontFamily="Courier New" />
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="5" RowSpacing="5" VerticalAlignment="Center">
+                <Button Grid.Column="0" Content="ESC" Width="80" FontWeight="Black" Padding="12,0" />
+                
+                <TextBlock Grid.Column="1" Text="Go back - Shortcut"
+                           Foreground="White"
+                           FontSize="40"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           FontFamily="Courier New" />
+            </Grid>
+
+
+            <Grid Grid.Row="3" ColumnDefinitions="*, *" ColumnSpacing="5" RowSpacing="5">
+                <Button Grid.Column="0" Content="M" FontSize="20" FontWeight="Black"  VerticalAlignment="Center" />
+                
+                <TextBlock Grid.Column="1" Text="{Binding MuteText}" 
+                           Foreground="LightGreen" 
+                           FontSize="40"
+                           FontWeight="Bold" 
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           FontFamily="Courier New" />
+
+            </Grid>
+        </Grid>
+    </Panel>
+</UserControl>

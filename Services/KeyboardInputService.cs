@@ -29,6 +29,7 @@ public static class KeyboardInputService
             Key.Space => "SPACE",
             Key.Enter => "ENTER",
             Key.Escape => "ESC",
+            Key.M => "Mute",
             _ => null
         };
     }
