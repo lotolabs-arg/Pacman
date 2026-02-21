@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pacman.Factories;
 using Pacman.Models.Board;
@@ -95,12 +96,42 @@ public partial class GameContext : ObservableObject
     /// </summary>
     public event Action? OnEntitiesReset;
 
+    /// <summary>
+    /// Event triggered when a new cell (fruit or respawned food) is placed on the logical board.
+    /// </summary>
     public event Action<Cell, byte, byte>? OnCellSpawned;
-    
+
     /// <summary>
     /// Triggered when the player consumes a ghost that is currently in the frightened state.
     /// </summary>
     public event Action? OnGhostEaten;
+
+    /// <summary>
+    /// Triggered the first time Pacman consumes a pellet after a period of silence.
+    /// Signals that a continuous pellet-eating streak has begun and audio looping should start.
+    /// </summary>
+    public event Action? OnPelletStreakStarted;
+
+    /// <summary>
+    /// Triggered when Pacman has not consumed a pellet for at least <see cref="PelletStreakTimeoutMs"/> milliseconds.
+    /// Signals that the pellet-eating streak has ended and audio looping should stop.
+    /// </summary>
+    public event Action? OnPelletStreakEnded;
+
+    /// <summary>
+    /// The number of milliseconds without a pellet consumption before the streak is considered ended.
+    /// Set to match the game loop tick interval (150 ms) plus a small tolerance buffer.
+    /// </summary>
+    private const int PelletStreakTimeoutMs = 400;
+
+    private Timer? _pelletStreakTimer;
+    private bool _isPelletStreakActive;
+
+    private bool IsPelletStreakActive
+    {
+        get => _isPelletStreakActive;
+        set => _isPelletStreakActive = value;
+    }
 
     private uint _lastCherryScore;
     private uint _lastAppleScore;
@@ -176,7 +207,7 @@ public partial class GameContext : ObservableObject
     /// </summary>
     public void Update()
     {
-        if (IsPaused || IsGameOver || Playerr == null)
+        if (IsPaused || IsGameOver || Playerr is null)
         {
             return;
         }
@@ -193,9 +224,9 @@ public partial class GameContext : ObservableObject
         CheckFoodCollisions();
         CheckGhostCollisions();
     }
-
+    
     /// <summary>
-    /// Validates if the player's current position uintersects with consumable food.
+    /// Validates if the player's current position intersects with consumable food.
     /// If ghosts are currently in a frightened state, SuperPellets are ignored and remain on the board.
     /// Also handles global state changes and triggers win conditions.
     /// </summary>
@@ -221,6 +252,11 @@ public partial class GameContext : ObservableObject
         food.Consume();
         LogicalBoard[y, x] = new Empty(x, y);
         OnFoodConsumed?.Invoke(food, x, y);
+
+        if (food is Pellet)
+        {
+            HandlePelletStreakTick();
+        }
 
         switch (food)
         {
@@ -277,6 +313,47 @@ public partial class GameContext : ObservableObject
     }
 
     /// <summary>
+    /// Manages the pellet streak state machine.
+    /// On the first pellet of a new streak, fires <see cref="OnPelletStreakStarted"/> and arms the
+    /// timeout timer. On each subsequent pellet, resets the timer to extend the streak window.
+    /// When the timer eventually fires without a new pellet, it triggers <see cref="OnPelletStreakEnded"/>.
+    /// </summary>
+    private void HandlePelletStreakTick()
+    {
+        if (!IsPelletStreakActive)
+        {
+            IsPelletStreakActive = true;
+            OnPelletStreakStarted?.Invoke();
+        }
+
+        _pelletStreakTimer?.Dispose();
+        _pelletStreakTimer = new Timer(_ =>
+        {
+            IsPelletStreakActive = false;
+            _pelletStreakTimer?.Dispose();
+            _pelletStreakTimer = null;
+            OnPelletStreakEnded?.Invoke();
+        }, null, PelletStreakTimeoutMs, Timeout.Infinite);
+    }
+
+    /// <summary>
+    /// Forces the pellet streak to end immediately, firing <see cref="OnPelletStreakEnded"/> if active.
+    /// Called when the player dies or the game ends to prevent dangling loops.
+    /// </summary>
+    private void ForceEndPelletStreak()
+    {
+        if (!IsPelletStreakActive)
+        {
+            return;
+        }
+
+        _pelletStreakTimer?.Dispose();
+        _pelletStreakTimer = null;
+        IsPelletStreakActive = false;
+        OnPelletStreakEnded?.Invoke();
+    }
+
+    /// <summary>
     /// Scans the logical board to determine if any consumable pellets remain.
     /// Triggers the win condition if the board is cleared.
     /// </summary>
@@ -293,7 +370,7 @@ public partial class GameContext : ObservableObject
         IsGameOver = true;
         OnGameOver?.Invoke();
     }
-    
+
     /// <summary>
     /// Validates if the player intersects with any ghost entity.
     /// Determines the outcome based on the ghost's current state (Player dies vs. Ghost is eaten).
@@ -309,10 +386,9 @@ public partial class GameContext : ObservableObject
                     case FrightenedState:
                         Score += 200;
                         ghost.ChangeState(new EatenState());
-                        
-                        OnGhostEaten?.Invoke(); 
+                        OnGhostEaten?.Invoke();
                         break;
-                        
+
                     case NormalState:
                         Playerr!.Die();
                         break;
@@ -347,7 +423,7 @@ public partial class GameContext : ObservableObject
 
     /// <summary>
     /// Locates a random empty cell on the logical board to spawn the specified fruit entity.
-    /// Explicitly excludes the ghost house coordinates to prevent unreachable fruits, 
+    /// Explicitly excludes the ghost house coordinates to prevent unreachable fruits,
     /// while allowing spawns in empty walkable areas like tunnels.
     /// </summary>
     /// <param name="fruitFactory">A delegate that takes the generated X and Y grid coordinates and instantiates the specific <see cref="Food"/> entity to spawn (e.g., Cherry or Apple).</param>
@@ -421,22 +497,26 @@ public partial class GameContext : ObservableObject
 
     private void HandlePlayerGameOver()
     {
+        ForceEndPelletStreak();
         IsWon = false;
         IsGameOver = true;
         OnGameOver?.Invoke();
     }
 
-    private void HandleFoodConsumed(uint pouints)
+    private void HandleFoodConsumed(uint points)
     {
-        Score += pouints;
+        Score += points;
         CheckFruitSpawns();
     }
 
     /// <summary>
     /// Resets all ghosts to their original spawn coordinates and normalizes their behavior state.
+    /// Also forces the pellet streak to end to prevent a dangling audio loop after death.
     /// </summary>
     private void ResetGhostsToStart()
     {
+        ForceEndPelletStreak();
+
         foreach (var ghost in Ghosts)
         {
             if (_ghostStartPositions.TryGetValue(ghost, out var startPos))

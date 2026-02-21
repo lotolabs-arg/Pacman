@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pacman.Models.Enums;
 using Pacman.Services;
+using Pacman.Services.Audio.States;
 
 namespace Pacman.ViewModels;
 
@@ -47,6 +48,7 @@ public partial class MenuViewModel : ObservableObject
 
     /// <summary>
     /// Initializes the MenuViewModel, wiring it to the main window controller and starting background UI animations.
+    /// Transitions the audio context to the menu state, which activates BGM looping via <see cref="MenuAudioState.OnEnter"/>.
     /// </summary>
     /// <param name="mainWindowViewModel">Reference to the root ViewModel for executing global navigation commands.</param>
     public MenuViewModel(MainWindowViewModel mainWindowViewModel)
@@ -66,7 +68,8 @@ public partial class MenuViewModel : ObservableObject
         };
         _pulseTimer.Tick += OnPulseTick;
         _pulseTimer.Start();
-        _audioService.PlayRandomMenuMusic();
+
+        _audioService.Context.TransitionTo(new MenuAudioState());
     }
 
     /// <summary>
@@ -146,7 +149,6 @@ public partial class MenuViewModel : ObservableObject
         }
     }
 
-
     /// <summary>
     /// Halts menu animations, stops all menu audio, and instructs the main window controller 
     /// to transition into the gameplay state.
@@ -159,17 +161,16 @@ public partial class MenuViewModel : ObservableObject
         
         _audioService.StopAll();
         
-        _audioService.PlaySfx("in-game", "start.wav");
-        
         _mainWindowViewModel.StartGame();
     }
 
     /// <summary>
-    /// Placeholder command for a future settings menu interface.
+    /// Opens the application settings screen.
     /// </summary>
     [RelayCommand]
-    private static void Settings()
+    private void Settings()
     {
+        _mainWindowViewModel.OpenSettings();
     }
 
     /// <summary>

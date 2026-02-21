@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -12,6 +12,8 @@ using Pacman.Models.Board.Cells.Food;
 using Pacman.Models.Core;
 using Pacman.Models.Enums;
 using Pacman.Services;
+using Pacman.Services.Audio.Observer;
+using Pacman.Services.Audio.States;
 using Pacman.Strategies.GhostsStates;
 
 namespace Pacman.ViewModels;
@@ -70,9 +72,7 @@ public partial class GameViewModel : ObservableObject
 
     /// <summary>
     /// Initializes the rendering engine, subscribes to logical game events, and starts the visual update loop.
-    /// </summary>
-    /// <summary>
-    /// Initializes the rendering engine, subscribes to logical game events, and starts the visual update loop.
+    /// Transitions the audio context to the playing state and wires game events to the Observer pipeline.
     /// </summary>
     public GameViewModel()
     {
@@ -80,20 +80,27 @@ public partial class GameViewModel : ObservableObject
         BoardItems = new ObservableCollection<GridItemViewModel>();
         
         InitializeVisuals();
+        
+        _audioService.Context.TransitionTo(new PlayingAudioState());
+        _audioService.PlaySfx("in-game", "start.wav");
 
         Context.OnFoodConsumed += HandleVisualFoodConsumed;
         Context.OnFoodConsumed += HandleAudioOnFoodConsumed;
         Context.OnCellSpawned += HandleVisualCellSpawned;
+        
         Context.OnEntitiesReset += SyncEntitiesVisuals;
+        
+        Context.OnPelletStreakStarted += _audioService.StartPelletLoop;
+        Context.OnPelletStreakEnded += _audioService.StopPelletLoop;
         
         Context.OnGameOver += () => 
         {
             StopLoop();
             _audioService.StopAll();
             
-            _audioService.PlaySfx("in-game", "death-0.wav"); 
+            _audioService.Context.Notify(AudioEvents.GameOver, _audioService.Context);
             
-            GameOverOverlay = new GameOverViewModel(Context.Score);
+            GameOverOverlay = new GameOverViewModel(Context.Score, Context.IsWon);
             GameOverOverlay.OnScoreSaved += HandleScoreSaved;
             IsGameOverOverlayVisible = true;
         };
@@ -101,12 +108,12 @@ public partial class GameViewModel : ObservableObject
         Context.Playerr!.OnDied += () =>
         {
             _audioService.StopAll();
-            _audioService.PlaySfx("in-game", "death-1.wav");
+            _audioService.Context.TransitionTo(new DeathAudioState());
         };
 
         Context.OnGhostEaten += () => 
         {
-            _audioService.PlaySfx("in-game", "eat-ghost.wav"); 
+            _audioService.Context.Notify(AudioEvents.GhostEaten, _audioService.Context);
         };
 
         _gameLoopTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -219,30 +226,48 @@ public partial class GameViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Handles audio feedback based on the type of food consumed and current game score.
+    /// Handles audio feedback for non-pellet food items by broadcasting normalized game events
+    /// through the Observer pipeline. Pellet audio is handled separately by the continuous
+    /// loop driven by <see cref="GameContext.OnPelletStreakStarted"/> and
+    /// <see cref="GameContext.OnPelletStreakEnded"/>.
     /// </summary>
+    /// <param name="food">The logical food instance consumed.</param>
+    /// <param name="x">The grid X coordinate (unused by audio logic).</param>
+    /// <param name="y">The grid Y coordinate (unused by audio logic).</param>
     private void HandleAudioOnFoodConsumed(Food food, byte x, byte y)
     {
-        switch (food)
+        string gameEvent = food switch
         {
-            case Pellet:
-                _audioService.PlayRandomPelletSound(); 
-                break;
-            case SuperPellet:
-                _audioService.PlaySfx("in-game", "eat-superpellet.wav");
-                break;
-            case Cherry:
-                uint scoreMod = Context.Score % 10000;
-                string cherryFile = (scoreMod >= 7000 && scoreMod <= 9000) ? "eat-fruit-extra.wav" : "eat-fruit.wav";
-                _audioService.PlaySfx("in-game", cherryFile);
-                break;
-            case Apple:
-                uint miles = Context.Score / 1000;
-                uint centenas = Context.Score % 1000;
-                bool isSuper = miles > 0 && miles % 3 == 0 && centenas >= 300 && centenas <= 700;
-                _audioService.PlaySfx("in-game", isSuper ? "eat-fruit-extra.wav" : "eat-fruit.wav");
-                break;
+            SuperPellet => AudioEvents.SuperPelletEaten,
+            Cherry => ResolveFruitAudioEvent(Context.Score % 10000, threshold: 7000, ceiling: 9000),
+            Apple => ResolveFruitAudioEvent(
+                value: (Context.Score / 1000 > 0 && Context.Score / 1000 % 3 == 0) ? Context.Score % 1000 : 0,
+                threshold: 300, ceiling: 700),
+            _ => string.Empty
+        };
+
+        if (!string.IsNullOrEmpty(gameEvent))
+        {
+            _audioService.Context.Notify(gameEvent, _audioService.Context);
         }
+    }
+
+    /// <summary>
+    /// Resolves whether a fruit consumption triggers a standard or bonus audio event
+    /// based on a numeric value falling within a defined score window.
+    /// </summary>
+    /// <param name="value">The score value to evaluate against the threshold window.</param>
+    /// <param name="threshold">The lower bound of the bonus trigger window (inclusive).</param>
+    /// <param name="ceiling">The upper bound of the bonus trigger window (inclusive).</param>
+    /// <returns>
+    /// <see cref="AudioEvents.FruitEatenExtra"/> if <paramref name="value"/> falls within the window;
+    /// otherwise <see cref="AudioEvents.FruitEaten"/>.
+    /// </returns>
+    private static string ResolveFruitAudioEvent(uint value, uint threshold, uint ceiling)
+    {
+        return (value >= threshold && value <= ceiling)
+            ? AudioEvents.FruitEatenExtra
+            : AudioEvents.FruitEaten;
     }
 
     /// <summary>
@@ -250,7 +275,7 @@ public partial class GameViewModel : ObservableObject
     /// </summary>
     private void UpdatePlayerSprite()
     {
-        if (PlayerVisual == null || Context.Playerr == null)
+        if (PlayerVisual is null || Context.Playerr is null)
         {
             return;
         }
@@ -318,7 +343,7 @@ public partial class GameViewModel : ObservableObject
     /// <param name="keyName">The mapped key string (e.g., "UP", "W").</param>
     public void SetDirectionFromInput(string keyName)
     {
-        if (Context.Playerr == null)
+        if (Context.Playerr is null)
         {
             return;
         }
@@ -355,7 +380,7 @@ public partial class GameViewModel : ObservableObject
             visual.X = (short)(ghost.X * TileSize);
             visual.Y = (short)(ghost.Y * TileSize);
 
-            string spritePath = "";
+            string spritePath = string.Empty;
 
             if (ghost.State is FrightenedState)
             {
