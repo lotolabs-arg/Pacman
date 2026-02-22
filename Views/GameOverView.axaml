@@ -24,8 +24,6 @@
                 Padding="40">
             <StackPanel Spacing="20" HorizontalAlignment="Center">
                 
-                <TextBlock Text="GAME OVER" Foreground="Red" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
-                
                 <TextBlock Text="{Binding FinalScore, StringFormat='FINAL SCORE: {0}'}" 
                            Foreground="White" FontSize="24" HorizontalAlignment="Center"/>
 

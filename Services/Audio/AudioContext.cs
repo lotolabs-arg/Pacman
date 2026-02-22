@@ -25,7 +25,7 @@ namespace Pacman.Services.Audio;
 /// already in-flight or mid-track from bypassing a mute that was activated after they were enqueued.
 /// </para>
 /// </summary>
-public class AudioContext : IAudioEventPublisher
+public class AudioContext
 {
     private static readonly Lazy<AudioContext> _instance =
         new(() => new AudioContext(), LazyThreadSafetyMode.ExecutionAndPublication);
